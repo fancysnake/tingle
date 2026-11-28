@@ -21,6 +21,12 @@
       "matchCurrentVersion": "/^0\\./",
       "matchUpdateTypes": ["minor"],
       "groupName": null
+    },
+    {
+      "description": "Offer Python patches even when a newer minor exists",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["python"],
+      "separateMinorPatch": true
     }
   ]
 }
