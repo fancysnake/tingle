@@ -75,7 +75,12 @@ class DiffRunner:
         progress: ProgressSink = unwatched,
         checkpoint: Checkpoint = uninterrupted,
     ) -> DiffReport:
-        """Measure the branch impact against merge-base(base, HEAD)."""
+        """Measure the branch impact against merge-base(base, HEAD).
+
+        Returns:
+            The report: one outcome per metric that has a diff variant, grouped into
+            sections, the names of the metrics skipped, and the changed paths.
+        """
         progress(RunProgress(RunPhase.DIFFING, label=base))
         branch_diff = self.diff_source.branch_diff(base)
         # both ports hand over bytes; what counts as readable text is
@@ -161,7 +166,11 @@ class DiffRunner:
 def _filter_files(
     files: Iterable[FileDiff], range_specs: list[RangeSpec]
 ) -> tuple[FileDiff, ...]:
-    """Keep the changed files whose paths match the metric's ranges."""
+    """Keep the changed files whose paths match the metric's ranges.
+
+    Returns:
+        The matching files, in their given order.
+    """
     candidates = list(files)
     matched = set(resolve((file.path for file in candidates), range_specs))
     return tuple(file for file in candidates if file.path in matched)

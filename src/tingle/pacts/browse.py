@@ -118,7 +118,12 @@ class Search:
     unfolded: frozenset[str] = frozenset()
 
     def with_fold(self, key: str, *, folded: bool) -> Search:
-        """Record one gesture, replacing whatever this search said before."""
+        """Record one gesture, replacing whatever this search said before.
+
+        Returns:
+            A new search with the same query, where `key` is in `folded` or
+            in `unfolded` and not in the other set.
+        """
         if folded:
             return Search(
                 query=self.query,
@@ -130,7 +135,12 @@ class Search:
         )
 
     def gesture(self, key: str) -> bool | None:
-        """Whether the reader folded this row during the search, if they did."""
+        """Whether the reader folded this row during the search, if they did.
+
+        Returns:
+            True when the reader folded `key`, False when the reader
+            unfolded it, None when the reader did neither.
+        """
         if key in self.folded:
             return True
         if key in self.unfolded:

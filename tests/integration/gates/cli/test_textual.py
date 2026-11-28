@@ -24,14 +24,15 @@ call-out the plan asked for:
 from __future__ import annotations
 
 import asyncio
-import subprocess
+
+# a test raises subprocess's own timeout, as a hung editor does
+import subprocess  # ruff: ignore[suspicious-subprocess-import]
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from textual.binding import Binding
 from textual.command import CommandList, CommandPalette
 from textual.widgets import Input
-from textual.widgets._toast import Toast
 from textual_support import (
     DIFF_REPORT,
     GROUPED_REPORT,
@@ -363,7 +364,7 @@ def test_an_editor_that_will_not_open_is_reported_not_fatal() -> None:
             said = (
                 f"could not open {Path('/proj/src/a.py')}:1: Command 'code' timed out"
             )
-            toasts = [str(toast.render()) for toast in app.screen.query(Toast)]
+            toasts = [str(toast.render()) for toast in app.screen.query("Toast")]
             assert len(toasts) == 1
             assert toasts[0].startswith(said)
 
@@ -607,7 +608,14 @@ def test_pressing_p_opens_the_command_palette() -> None:
 
 
 async def _palette_options(pilot: Pilot[Measured], query: str) -> CommandList:
-    """Open the palette, search, and wait for its result list to fill."""
+    """Open the palette, search, and wait for its result list to fill.
+
+    Returns:
+        The palette's result list, holding at least two options.
+
+    Raises:
+        AssertionError: When fewer than two options appear in 50 pauses.
+    """
     await pilot.press("p")
     assert isinstance(pilot.app.screen, CommandPalette)
     await pilot.press(*query)

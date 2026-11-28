@@ -64,6 +64,13 @@ def validate(
     this config names, say -- passes them in, and they are raised together
     with whatever the config itself holds. Reporting them a round apart
     would make one fix take two runs.
+
+    Returns:
+        The config, with the directory of `source` as its root.
+
+    Raises:
+        ConfigError: When `errors` holds any problem, passed in or found
+            here.
     """
     if errors is None:
         errors = []
@@ -103,12 +110,21 @@ def asks_for_strict(raw: Mapping[str, Any]) -> bool:
 
     Anything but a plain no counts: a malformed value fails validation, and
     has to reach that failure rather than read as off.
+
+    Returns:
+        False only when `strict` is absent or false; True for any other
+        value.
     """
     return _stated_strict(raw.get("check", {})) is not False
 
 
 def _stated_strict(raw_check: object) -> object:
-    """Read `[check] strict` as written; None when `[check]` is no table."""
+    """Read `[check] strict` as written; None when `[check]` is no table.
+
+    Returns:
+        The value of `strict`; False when the key is absent, None when
+        `[check]` is no table.
+    """
     return raw_check.get("strict", False) if isinstance(raw_check, Mapping) else None
 
 
@@ -122,6 +138,15 @@ def narrowed(config: Config, selection: Selection) -> Config:
     Every name is checked before anything runs, and both axes report at
     once: a command line that misspelled a metric and a group is told
     about both rather than about whichever was looked at first.
+
+    Returns:
+        The same config when the selection asks for everything. Else a
+        copy with only the metrics that are named or are in a named
+        group.
+
+    Raises:
+        SelectionError: When the selection names a metric or a group
+            that the config does not have.
     """
     if selection.everything:
         return config
@@ -231,6 +256,10 @@ def _based(
     reader sees are about the template rather than about every metric that
     reached for it. That is what the resolver's `None` says outright --
     which is why "broken" is not inferred from the shape of a name here.
+
+    Returns:
+        The entry merged over its template. None when `base` is not a
+        string, is unknown, or names a broken template.
     """
     if (base := table.get("base")) is None:
         return apply_template(
@@ -253,6 +282,10 @@ def _label(table: Mapping[str, Any], *, index: int, fallback: str | None = None)
 
     A metric built on a template names the template too, so a complaint
     about a field the reader never wrote says where the field came from.
+
+    Returns:
+        `metric "<name>"`, or `metrics[<index>]` without a usable name,
+        followed by the base in brackets when the table names one.
     """
     name = table.get("name", fallback)
     label = f'metric "{name}"' if isinstance(name, str) else f"metrics[{index}]"
@@ -276,6 +309,10 @@ def _metric_spec(
     Everything independent of the type is checked before the type itself,
     so a metric with an unknown type still reports its other problems --
     this validator's promise is every problem in one pass.
+
+    Returns:
+        The spec. None when the type is missing or unknown, or when the
+        name is unusable.
     """
     name, label = named
     range_names = _metric_ranges(table, ranges, label=label, errors=errors)
@@ -310,7 +347,11 @@ def _metric_spec(
 def _metric_guide(
     table: Mapping[str, Any], *, label: str, errors: list[str]
 ) -> int | None:
-    """Validate the optional per-metric `guide`; None inherits [display]."""
+    """Validate the optional per-metric `guide`; None inherits [display].
+
+    Returns:
+        The guide; None when it is absent or not a positive integer.
+    """
     if "guide" not in table:
         return None
     return _positive_int(table["guide"], label=f"{label}: guide", errors=errors)
@@ -319,7 +360,11 @@ def _metric_guide(
 def _metric_description(
     table: Mapping[str, Any], *, label: str, errors: list[str]
 ) -> str | None:
-    """Validate the optional `description`: free prose, but not empty."""
+    """Validate the optional `description`: free prose, but not empty.
+
+    Returns:
+        The description; None when it is absent or invalid.
+    """
     if "description" not in table:
         return None
     description = table["description"]
@@ -336,6 +381,9 @@ def _metric_group(
 
     A human-facing heading, so any non-empty string is allowed (unlike
     names, which METRIC_NAME_RE constrains).
+
+    Returns:
+        The group; None when it is absent or invalid.
     """
     if "group" not in table:
         return None
@@ -349,7 +397,12 @@ def _metric_group(
 def _metric_name(
     table: Mapping[str, Any], *, index: int, seen_names: set[str], errors: list[str]
 ) -> tuple[str | None, str]:
-    """Validate a metric's name; return it (or None) plus the error label."""
+    """Validate a metric's name; return it (or None) plus the error label.
+
+    Returns:
+        The name and the error label. The name is None when it is
+        missing or not a string.
+    """
     name = table.get("name")
     label = _label(table, index=index)
     if name is None:
@@ -440,6 +493,10 @@ def _validate_check(
 
     `ignore` is checked against the configured metric names, so a typo
     fails at load instead of silently ignoring nothing.
+
+    Returns:
+        The check settings, with the default in place of each invalid
+        value.
     """
     if not isinstance(raw_check, Mapping):
         errors.append("[check] must be a table")
@@ -482,6 +539,10 @@ def _validate_display(
 
     An unset `guide` is not the same as one pinned to a number: unset
     means "derive it from the size of the codebase".
+
+    Returns:
+        The display settings. `guide` and `loc_range` are None when
+        unset or invalid.
     """
     if not isinstance(raw_display, Mapping):
         errors.append("[display] must be a table")
@@ -515,6 +576,9 @@ def _positive_int(value: object, *, label: str, errors: list[str]) -> int | None
 
     `bool` is a subclass of `int`, so `guide = true` would otherwise pass
     as the integer 1.
+
+    Returns:
+        The value; None when it is not a positive integer.
     """
     if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
         errors.append(f"{label} must be a positive integer")

@@ -32,6 +32,9 @@ def start(outcomes: Sequence[MetricOutcome | DiffOutcome]) -> BrowseState:
 
     Grouping is the report's, so a session is started from what it built
     rather than from a bare tuple no report would hand over.
+
+    Returns:
+        The browse state over `outcomes` grouped into sections.
     """
     return browse.start(sections(tuple(outcomes)))
 
@@ -58,14 +61,22 @@ def _outcome(
 
 
 def _failed(spec: MetricSpec, *, ranges: tuple[str, ...] = ()) -> MetricOutcome:
-    """One metric that raised: no result, and so nothing ranked."""
+    """One metric that raised: no result, and so nothing ranked.
+
+    Returns:
+        An outcome for `spec` whose error is `ValueError: boom`.
+    """
     return MetricOutcome(
         spec=spec, range_names=ranges, emoji="", error="ValueError: boom"
     )
 
 
 def _measured() -> BrowseState:
-    """Finish a run over four metrics: the fixture most tests start from."""
+    """Finish a run over four metrics: the fixture most tests start from.
+
+    Returns:
+        The browse state over `NOQA`, `PYLINT`, `LOC` and `LEGACY` outcomes.
+    """
     return start(
         (
             _outcome(NOQA, 0),
@@ -85,6 +96,9 @@ def _metric_names(state: BrowseState) -> list[str]:
 
     A flat sort labels a metric with its group as well, which is the
     subject of its own test and noise in every test about ordering.
+
+    Returns:
+        The spec name of every metric row, top to bottom.
     """
     return [
         row.outcome.spec.name
@@ -94,7 +108,11 @@ def _metric_names(state: BrowseState) -> list[str]:
 
 
 def _unfolded(state: BrowseState, key: str) -> BrowseState:
-    """Unfold one row the way the gate does: off the fold state it drew."""
+    """Unfold one row the way the gate does: off the fold state it drew.
+
+    Returns:
+        The state with the fold of row `key` inverted.
+    """
     row = next(row for row in rows(state) if row.key == key)
     assert row.folded is not None
     return set_fold(state, key, folded=not row.folded)

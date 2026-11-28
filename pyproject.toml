@@ -37,6 +37,7 @@ dependencies = [
     "rich (>=13.0.0,<16.0.0)",
     "tomlkit (>=0.13.0,<1.0.0)",
     "textual (>=8.2.8,<9.0.0)",
+    "lxml (>=5.0,<7.0)",
 ]
 
 [project.urls]
@@ -63,7 +64,6 @@ codespell = "^2.4.2"
 deptry = "^0.25.1"
 diff-cover = "^11.0.1"
 import-linter = ">=2.0"
-lxml = ">=5.0"
 lxml-stubs = ">=0.5"
 mypy = ">=1.16"
 pylint = "^4.0.6"
@@ -90,6 +90,7 @@ target-version = ['py311']
 [tool.ruff]
 line-length = 88
 output-format = 'concise'
+preview = true
 src = ["src", "tests"]
 
 [tool.ruff.lint]
@@ -127,6 +128,11 @@ required-imports = ["from __future__ import annotations"]
 "src/tingle/links/git/cli.py" = ["S603", "S607"]
 # and this one runs the resolved VS Code `code` executable (no shell, no path search)
 "src/tingle/links/editor.py" = ["S603"]
+# the store keeps no state; `self` is what the ConfigStore protocol declares,
+# and a staticmethod fails pylint's arguments-differ against it
+"src/tingle/links/config_file/toml.py" = ["PLR6301"]
+# the git sandbox is for every integration test; none may leave it by omission
+"tests/integration/conftest.py" = ["pytest-fixture-autouse"]
 
 [tool.ruff.lint.flake8-pytest-style]
 parametrize-values-type = "tuple"

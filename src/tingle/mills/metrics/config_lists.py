@@ -20,17 +20,33 @@ _Reader: TypeAlias = Callable[[PurePath], str | None]
 
 
 def toml_list_length(ctx: MetricContext) -> MetricResult:
-    """Length of the list at the dotted `key` in a TOML `file`."""
+    """Length of the list at the dotted `key` in a TOML `file`.
+
+    Returns:
+        The number of entries, with one occurrence per entry. A table of lists gives the
+        sum, with the length of each list as details. The value is 0, with a warning,
+        when the file or the key cannot be read.
+    """
     return _toml_count(ctx.read, ctx.params)
 
 
 def toml_list_length_diff(ctx: DiffMetricContext) -> DiffResult:
-    """Change in the list's length between the merge-base and now."""
+    """Change in the list's length between the merge-base and now.
+
+    Returns:
+        A diff whose net is the current length minus the base length. The occurrences
+        are the entries on one side only.
+    """
     return _delta(_toml_count, ctx)
 
 
 def ini_list_length_diff(ctx: DiffMetricContext) -> DiffResult:
-    """Change in the option's entry count between the merge-base and now."""
+    """Change in the option's entry count between the merge-base and now.
+
+    Returns:
+        A diff whose net is the current entry count minus the base entry count. The
+        occurrences are the entries on one side only.
+    """
     return _delta(_ini_count, ctx)
 
 
@@ -71,6 +87,9 @@ def _descend_toml(read: _Reader, params: Mapping[str, Any]) -> tuple[Any, str | 
     On any failure the value is None and the warning explains it; on
     success the warning is None. Shared by the list-length and
     array-of-tables counters so their load/navigate errors stay identical.
+
+    Returns:
+        The value at `key` and None, or None and the warning that says what failed.
     """
     file = params.get("file", TOML_LIST_DEFAULT_FILE)
     key = params["key"]
@@ -94,6 +113,10 @@ def _at(data: object, parts: list[str]) -> object:
     and what comes back is those entries' values run together -- so one
     key reaches `ignore_imports` in every import-linter contract at once,
     and a contract that states none contributes nothing rather than one.
+
+    Returns:
+        The value at the path, a list of the gathered values when the path crosses an
+        array of tables, or `_MISSING` when a part is absent.
     """
     for index, part in enumerate(parts):
         if isinstance(data, list) and all(isinstance(item, Mapping) for item in data):
@@ -109,7 +132,11 @@ def _at(data: object, parts: list[str]) -> object:
 
 
 def _joined(values: Iterable[object]) -> list[object]:
-    """One list out of what each entry of an array of tables held."""
+    """One list out of what each entry of an array of tables held.
+
+    Returns:
+        The values in order, with each list value replaced by its items.
+    """
     gathered: list[object] = []
     for value in values:
         if isinstance(value, list):
@@ -145,7 +172,11 @@ def _toml_count(read: _Reader, params: Mapping[str, Any]) -> MetricResult:
 
 
 def validate_toml_params(params: Mapping[str, Any]) -> list[str]:
-    """Check `key` is a non-empty string and `file` (if given) a string."""
+    """Check `key` is a non-empty string and `file` (if given) a string.
+
+    Returns:
+        One message per param of the wrong type; empty when both are valid.
+    """
     errors: list[str] = []
     key = params.get("key")
     if not isinstance(key, str) or not key:
@@ -156,12 +187,23 @@ def validate_toml_params(params: Mapping[str, Any]) -> list[str]:
 
 
 def toml_table_array(ctx: MetricContext) -> MetricResult:
-    """Count entries of the TOML array of tables at dotted `key`."""
+    """Count entries of the TOML array of tables at dotted `key`.
+
+    Returns:
+        The number of tables, or of label-list elements with `explode`, with one
+        occurrence each. The value is 0, with a warning, when the key does not hold an
+        array of tables.
+    """
     return _table_array_count(ctx.read, ctx.params)
 
 
 def toml_table_array_diff(ctx: DiffMetricContext) -> DiffResult:
-    """Change in the array-of-tables entry count between base and now."""
+    """Change in the array-of-tables entry count between base and now.
+
+    Returns:
+        A diff whose net is the current entry count minus the base entry count. The
+        occurrences are the entries on one side only.
+    """
     return _delta(_table_array_count, ctx)
 
 
@@ -189,7 +231,12 @@ def _table_array_count(read: _Reader, params: Mapping[str, Any]) -> MetricResult
 def _table_array_occurrences(
     file: str, tables: list[Mapping[str, Any]], *, label: str | None, explode: bool
 ) -> tuple[Occurrence, ...]:
-    """One occurrence per table, or (explode) one per label-list element."""
+    """One occurrence per table, or (explode) one per label-list element.
+
+    Returns:
+        The occurrences in table order. Without `explode`, each note is the label value,
+        or `#<index>` when the table has no label.
+    """
     occurrences: list[Occurrence] = []
     for index, table in enumerate(tables, start=1):
         if explode:
@@ -211,7 +258,12 @@ def _exploded_entries(
 
 
 def _label_note(table: Mapping[str, Any], label: str | None) -> str | None:
-    """Stringified label field (list joined by ', '), or None if absent."""
+    """Stringified label field (list joined by ', '), or None if absent.
+
+    Returns:
+        The label value as text, a list joined by ', ', or None when `label` is None or
+        the table lacks it.
+    """
     if label is None or label not in table:
         return None
     value = table[label]
@@ -221,7 +273,11 @@ def _label_note(table: Mapping[str, Any], label: str | None) -> str | None:
 
 
 def validate_toml_table_array_params(params: Mapping[str, Any]) -> list[str]:
-    """Check key/file/label types and that `explode` implies a `label`."""
+    """Check key/file/label types and that `explode` implies a `label`.
+
+    Returns:
+        One message per invalid param; empty when all are valid.
+    """
     errors: list[str] = []
     key = params.get("key")
     if not isinstance(key, str) or not key:
@@ -239,7 +295,12 @@ def validate_toml_table_array_params(params: Mapping[str, Any]) -> list[str]:
 
 
 def ini_list_length(ctx: MetricContext) -> MetricResult:
-    """Count comma/newline separated entries of `option` in `section`."""
+    """Count comma/newline separated entries of `option` in `section`.
+
+    Returns:
+        The number of non-empty entries, with one occurrence per entry. The value is 0,
+        with a warning, when the file, section or option cannot be read.
+    """
     return _ini_count(ctx.read, ctx.params)
 
 
@@ -271,7 +332,11 @@ def _ini_count(read: _Reader, params: Mapping[str, Any]) -> MetricResult:
 
 
 def validate_ini_params(params: Mapping[str, Any]) -> list[str]:
-    """Check `file`, `section`, and `option` are strings."""
+    """Check `file`, `section`, and `option` are strings.
+
+    Returns:
+        One message per given param that is not a string.
+    """
     return [
         f"{name} must be a string"
         for name in ("file", "section", "option")
@@ -280,7 +345,11 @@ def validate_ini_params(params: Mapping[str, Any]) -> list[str]:
 
 
 def _entries(file: str, values: list[Any]) -> tuple[Occurrence, ...]:
-    """List entries as occurrences, keeping the file's own order."""
+    """List entries as occurrences, keeping the file's own order.
+
+    Returns:
+        One occurrence per value, with the value as its note.
+    """
     return tuple(Occurrence(path=str(file), note=str(entry)) for entry in values)
 
 

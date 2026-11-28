@@ -34,6 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `report --cobertura` writes its XML with lxml, which is now a runtime
+  dependency. The document is the same; an empty element reads `<methods/>`
+  where it read `<methods />`.
 - `coverage.pragma_comment` counts only `# pragma: no cover` and
   `# pragma: no branch`, coverage.py's own exclusions, rather than every
   `# pragma`. A config using it reads lower where other tools' pragmas

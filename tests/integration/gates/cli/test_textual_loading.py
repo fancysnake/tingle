@@ -62,13 +62,21 @@ async def until(check: Callable[[], bool], pilot: Pilot[Measured]) -> None:
 
 
 def _drawn(app: MetricsApp) -> bool:
-    """Whether the loading screen is up *and* has put its widgets out."""
+    """Whether the loading screen is up *and* has put its widgets out.
+
+    Returns:
+        True when the screen is a `LoadingScreen` that holds `#flavour`.
+    """
     screen = app.screen
     return isinstance(screen, LoadingScreen) and bool(screen.query("#flavour"))
 
 
 async def loading(app: MetricsApp, pilot: Pilot[Measured]) -> LoadingScreen:
-    """Wait for the loading screen to be drawn, and hand it over."""
+    """Wait for the loading screen to be drawn, and hand it over.
+
+    Returns:
+        The app's current screen, once `_drawn` holds for it.
+    """
     await until(lambda: _drawn(app), pilot)
     screen = app.screen
     assert isinstance(screen, LoadingScreen)
@@ -92,6 +100,9 @@ def held_app(
 
     `during` is the run's chance to report progress before it blocks,
     which is what a slow run does and what the screen is there for.
+
+    Returns:
+        An app that collects `RUN_REPORT` after `hold` is set or 5 seconds pass.
     """
 
     def collect(progress: ProgressSink, _: Checkpoint) -> RunReport:
@@ -106,7 +117,11 @@ def held_app(
 
 
 def failing_app(error: Exception) -> MetricsApp:
-    """Build an app whose run raises instead of measuring anything."""
+    """Build an app whose run raises instead of measuring anything.
+
+    Returns:
+        An app whose collect step raises `error`.
+    """
 
     def collect(_: ProgressSink, __: Checkpoint) -> RunReport:
         raise error

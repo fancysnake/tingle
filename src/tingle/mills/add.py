@@ -30,6 +30,14 @@ def build_metric(
     anything is written. A drafted base is written as the base it is, not
     as its expansion: the point of naming a template is that the config
     keeps following it.
+
+    Returns:
+        The table: `base`, `name`, `type`, `group`, `description` and the range keys as
+        the draft gives them, then the params.
+
+    Raises:
+        ConfigError: When the existing `metrics` value is not a list. Validation of the
+            merged config raises the same error.
     """
     existing_metrics = raw.get("metrics", [])
     if not isinstance(existing_metrics, list):
@@ -74,6 +82,14 @@ def _drafted(
     Answering both at once is what lets everything downstream stop asking
     which of the two ways round a draft was written: a metric has a type
     whichever of the draft and the template supplied it.
+
+    Returns:
+        The metric type name, and the table of the base template. The table is None when
+        the draft names no base.
+
+    Raises:
+        ConfigError: When the draft names neither a type nor a base, when the base is
+            unknown, or when the base and the draft both state a type or neither does.
     """
     if draft.base is None:
         if draft.type_name is None:
@@ -144,6 +160,10 @@ def _drafted_name(
     A template that names a metric already answers this, so long as the
     name is free -- and when it is not, the counter that keeps two
     `regex_count` metrics apart keeps two uses of one template apart too.
+
+    Returns:
+        The template's own name, or the base path when it has none, or a name built from
+        the type and the value. A counter is appended when the name is taken.
     """
     if draft.base is not None:
         named = (base or _NO_BASE).get("name")

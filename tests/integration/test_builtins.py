@@ -30,7 +30,11 @@ PATHS = sorted(PythonTemplateLoader().catalogue(BUILTIN_TEMPLATE_PACKAGE))
 
 
 def _measure(path: str, source: str, *, filename: str = "test_it.py") -> MetricResult:
-    """Run one bundled template over one source, as a real run would."""
+    """Run one bundled template over one source, as a real run would.
+
+    Returns:
+        What the template's metric type measures over `source` as `filename`.
+    """
     template = PythonTemplateLoader().load(f"{BUILTIN_TEMPLATE_PACKAGE}.{path}")
     assert isinstance(template, MetricTemplate)
     assert template.type is not None

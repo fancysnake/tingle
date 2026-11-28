@@ -98,7 +98,11 @@ def test_a_run_with_no_sink_reports_the_same_thing() -> None:
 
 
 def _stopping_after(calls: int) -> Callable[[], None]:
-    """Build a checkpoint that lets `calls` through and stops the next."""
+    """Build a checkpoint that lets `calls` through and stops the next.
+
+    Returns:
+        A checkpoint that raises `RunStoppedError` on call number `calls + 1`.
+    """
     passed = count()
 
     def checkpoint() -> None:

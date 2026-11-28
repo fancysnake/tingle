@@ -39,13 +39,20 @@ def summed_report(*outcomes: MetricOutcome) -> RunReport:
 
     The emoji and the sections are ranked here rather than by hand, so a
     fixture cannot pass a test that a real report would fail.
+
+    Returns:
+        A run report rooted at `ROOT`, its outcomes ranked into sections.
     """
     ranked = tuple(replace(o, emoji=outcome_emoji(o.result, o.guide)) for o in outcomes)
     return RunReport(root=ROOT, source=SOURCE, sections=sections(ranked))
 
 
 def diffed_report(*outcomes: DiffOutcome) -> DiffReport:
-    """Do the same for a branch diff, which is ranked by its standing total."""
+    """Do the same for a branch diff, which is ranked by its standing total.
+
+    Returns:
+        A diff report against `main`, its outcomes ranked into sections.
+    """
     ranked = tuple(replace(o, emoji=outcome_emoji(o.total, o.guide)) for o in outcomes)
     return DiffReport(
         root=ROOT,
@@ -57,7 +64,11 @@ def diffed_report(*outcomes: DiffOutcome) -> DiffReport:
 
 
 def grouped(name: str, group: str | None, *, value: int = 1) -> MetricOutcome:
-    """Build one metric with a single located hit, in `group`."""
+    """Build one metric with a single located hit, in `group`.
+
+    Returns:
+        A `file_count` outcome with one occurrence, at `x.py` line 1.
+    """
     return MetricOutcome(
         spec=MetricSpec(name=name, type="file_count", group=group),
         range_names=(),
@@ -69,7 +80,11 @@ def grouped(name: str, group: str | None, *, value: int = 1) -> MetricOutcome:
 
 
 def valued(name: str, group: str, *, value: int, guide: int = 100) -> MetricOutcome:
-    """Build a metric with a value and no hits: nothing to fold, only a number."""
+    """Build a metric with a value and no hits: nothing to fold, only a number.
+
+    Returns:
+        A `file_count` outcome that holds `value` and `guide`, with no occurrence.
+    """
     return MetricOutcome(
         spec=MetricSpec(name=name, type="file_count", group=group),
         range_names=(),
@@ -158,6 +173,9 @@ def metrics_app(
     A test that is not about opening a hit gets an opener with nothing to
     open, which is a state the app already has to handle -- rather than
     the absence of one, which production never passes.
+
+    Returns:
+        An app whose run hands over `report` at once.
     """
     if opener is None:
         opener, _calls = recording_opener(available=False)
@@ -167,7 +185,11 @@ def metrics_app(
 
 
 def collecting(report: RunReport | DiffReport) -> Collect:
-    """Hand back a run that is already over, reporting nothing on the way."""
+    """Hand back a run that is already over, reporting nothing on the way.
+
+    Returns:
+        A collect function that ignores its arguments and returns `report`.
+    """
 
     def collect(_: ProgressSink, __: Checkpoint) -> RunReport | DiffReport:
         return report
@@ -176,23 +198,39 @@ def collecting(report: RunReport | DiffReport) -> Collect:
 
 
 def column(app: MetricsApp, index: int) -> list[str]:
-    """Read one column of the table exactly as it is drawn."""
+    """Read one column of the table exactly as it is drawn.
+
+    Returns:
+        The cell text at `index` of every row, top to bottom.
+    """
     table = app.query_one(BrowseTable)
     return [str(table.get_row_at(row)[index]) for row in range(table.row_count)]
 
 
 def outline(app: MetricsApp) -> list[str]:
-    """Read the first column: indentation, fold marker and label, verbatim."""
+    """Read the first column: indentation, fold marker and label, verbatim.
+
+    Returns:
+        The first cell of every row, top to bottom.
+    """
     return column(app, 0)
 
 
 def labels(app: MetricsApp) -> list[str]:
-    """Read just the labels, with the outline's indent and marker stripped off."""
+    """Read just the labels, with the outline's indent and marker stripped off.
+
+    Returns:
+        The label of every row, top to bottom.
+    """
     return [text.strip().lstrip("▾▸ ").strip() for text in outline(app)]
 
 
 def cursor(app: MetricsApp) -> str:
-    """Read the label of the row the cursor is on."""
+    """Read the label of the row the cursor is on.
+
+    Returns:
+        The label at the table's cursor row.
+    """
     return labels(app)[app.query_one(BrowseTable).cursor_row]
 
 
@@ -201,6 +239,9 @@ def headers(app: MetricsApp) -> list[str]:
 
     The room a heading keeps for a marker it does not currently carry is
     trailing space, and reads as the heading alone.
+
+    Returns:
+        The heading labels, left to right, without trailing space.
     """
     table = app.query_one(BrowseTable)
     return [str(heading.label).rstrip() for heading in table.columns.values()]
@@ -212,22 +253,37 @@ def drawn_headers(app: MetricsApp) -> str:
     A heading is set on the column and drawn from the column's width, which
     are two different things: a marker the column has no room for is stored
     and then cut off, so only the drawn line proves the reader can see it.
+
+    Returns:
+        The text of the table's first rendered line.
     """
     return app.query_one(BrowseTable).render_line(0).text
 
 
 def status(app: MetricsApp) -> str:
-    """Read the line under the table: the sort stack, or the live query."""
+    """Read the line under the table: the sort stack, or the live query.
+
+    Returns:
+        The rendered text of the sort bar.
+    """
     return str(app.query_one(SortBar).render())
 
 
 def search_box(app: MetricsApp) -> SearchBar:
-    """Find the `/` query box, hidden until search mode is entered."""
+    """Find the `/` query box, hidden until search mode is entered.
+
+    Returns:
+        The app's one `SearchBar` widget.
+    """
     return app.query_one(SearchBar)
 
 
 def recording_opener(*, available: bool = True) -> tuple[VsCodeCli, list[list[str]]]:
-    """Build the real VS Code adapter with its `code` spawn captured, not run."""
+    """Build the real VS Code adapter with its `code` spawn captured, not run.
+
+    Returns:
+        The adapter, and the list that receives the arguments of each spawn.
+    """
     calls: list[list[str]] = []
     opener = VsCodeCli(
         environ={"TERM_PROGRAM": "vscode"} if available else {},

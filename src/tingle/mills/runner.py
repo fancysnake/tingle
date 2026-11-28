@@ -61,6 +61,10 @@ def project_tree(project_files: ProjectFilesFactory, config: Config) -> ProjectF
     Deciding that stays here: the adapter is told which directories to
     skip rather than knowing any, so the exclusion and the skipping
     are the same list read twice.
+
+    Returns:
+        The files under `config.root`, with `UNREACHABLE_DIRS` pruned from
+        the walk.
     """
     return project_files(config.root, prune=UNREACHABLE_DIRS)
 
@@ -73,7 +77,12 @@ def run(
     progress: ProgressSink = unwatched,
     checkpoint: Checkpoint = uninterrupted,
 ) -> RunReport:
-    """Run every configured metric, isolating failures per metric."""
+    """Run every configured metric, isolating failures per metric.
+
+    Returns:
+        The report with one outcome per configured metric, grouped into
+        sections. A metric that raised has an errored outcome.
+    """
     walked = scanned(project, progress, checkpoint=checkpoint)
     # the port hands over bytes; what counts as readable text is decided
     # here, once, and every metric is given the same reader
@@ -111,6 +120,9 @@ def scanned(
     tree while it was being read rather than after.
 
     Shared with the diff runner, which walks the same tree the same way.
+
+    Returns:
+        Every path of the walk, sorted.
     """
     return tuple(sorted(_counted(project.walk(), note, checkpoint=checkpoint)))
 
@@ -122,6 +134,9 @@ def _counted(
 
     Stoppable at every file rather than every report: a walk shorter than
     the interval reports nothing, and a quit cannot wait for it to end.
+
+    Yields:
+        Each path of the walk, in the order of the walk.
     """
     for count, path in enumerate(walk, start=1):
         checkpoint()
@@ -141,6 +156,9 @@ def announced(
 
     Shared with the diff runner, which counts its own measurable metrics
     the same way.
+
+    Yields:
+        Each item in order, after the progress note that carries its label.
     """
     total = len(items)
     for done, item in enumerate(items):
@@ -149,7 +167,12 @@ def announced(
 
 
 def _outcome(spec: MetricSpec, context: _RunContext) -> MetricOutcome:
-    """Measure one metric, turning a failure into an errored outcome."""
+    """Measure one metric, turning a failure into an errored outcome.
+
+    Returns:
+        The outcome with the metric's result, guide and emoji. An errored
+        outcome when the metric function raised.
+    """
     range_specs, range_names = ranges_for(spec, context.config)
     files = context.ranges.files(range_specs)
     guide = effective_guide(spec, context.config.display, loc=context.loc.lines)
@@ -181,7 +204,12 @@ def _outcome(spec: MetricSpec, context: _RunContext) -> MetricOutcome:
 def ranges_for(
     spec: MetricSpec, config: Config
 ) -> tuple[list[RangeSpec], tuple[str, ...]]:
-    """Resolve a metric's range specs and display names (default applies)."""
+    """Resolve a metric's range specs and display names (default applies).
+
+    Returns:
+        The range specs the metric names and their names. The default range
+        and its name when the metric names none.
+    """
     if spec.ranges:
         return [config.ranges[name] for name in spec.ranges], spec.ranges
     return [config.default_range], (config.default_range.name,)

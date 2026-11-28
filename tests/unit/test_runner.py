@@ -26,7 +26,11 @@ def _boom(_: MetricContext) -> MetricResult:
 
 
 def _present(ctx: MetricContext) -> MetricResult:
-    """Count the metric's files that are actually there, by asking."""
+    """Count the metric's files that are actually there, by asking.
+
+    Returns:
+        A result whose value is the number of files `ctx.exists` confirms.
+    """
     return MetricResult(value=sum(1 for path in ctx.files if ctx.exists(path)))
 
 

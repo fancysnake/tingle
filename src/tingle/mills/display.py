@@ -36,6 +36,9 @@ def effective_guide(
     `loc` is a callable, not a number: counting the lines of a project
     means reading it, and a config that pins every guide must not pay for
     a pass nothing reads.
+
+    Returns:
+        The metric's own guide, else the global guide, else `loc_guide(loc())`.
     """
     if spec.guide is not None:
         return spec.guide
@@ -48,6 +51,9 @@ def loc_guide(loc: int) -> int:
     """Derive a guide from the size of the codebase: one unit per N lines.
 
     Floored at 1, so an empty project still has something to divide by.
+
+    Returns:
+        `loc / LOC_PER_GUIDE` rounded, and never below 1.
     """
     return max(1, round(loc / LOC_PER_GUIDE))
 
@@ -67,6 +73,10 @@ def severity_ratio(value: int, guide: int) -> float:
     This is the ladder the emoji stand on, exposed as a number because
     sorting by severity has to compare metrics judged against different
     guides, which their raw values cannot do.
+
+    Returns:
+        0.0 for a value of zero or less. Otherwise `log1p(value) / log1p(guide)`, with
+        the guide taken as at least 1.
     """
     if value <= 0:
         return 0.0
@@ -78,6 +88,10 @@ def severity_emoji(value: int, guide: int) -> str:
 
     The first band whose ceiling the ratio fits under wins; nothing at
     all is its own state, above the ladder rather than on its bottom rung.
+
+    Returns:
+        `EMOJI_ZERO` for a value of zero or less, the emoji of the first band that fits,
+        or `EMOJI_OVER` above every band.
     """
     if value <= 0:
         return EMOJI_ZERO
@@ -98,6 +112,10 @@ def group_summary(outcomes: Iterable[MetricOutcome | DiffOutcome]) -> GroupSumma
     unknown. Leaving it out would hand the reader the sum of the rest,
     which reads as the group's debt and is smaller than it -- the one
     number a header must never quietly understate.
+
+    Returns:
+        The summed value and guide, the emoji for the two, the summed net for a diff
+        (None for a run), and whether any metric errored or changed.
     """
     value = 0
     guide = 0
@@ -141,6 +159,10 @@ def outcome_emoji(measured: MetricResult | None, guide: int) -> str:
     Takes the number rather than the outcome holding it, so a diff can
     hand over its standing total and a run its result, and neither call
     site has to build the outcome twice to fill its own emoji in.
+
+    Returns:
+        The severity emoji of the measured value, or an empty string when `measured` is
+        None.
     """
     if measured is None:
         return ""
@@ -154,6 +176,9 @@ def sections(outcomes: Sequence[_Outcome]) -> tuple[ReportSection[_Outcome], ...
     is the order the reader wrote them in; the nameless section is always
     last. Order within a section is preserved, so a config with no groups
     anywhere yields one section holding everything as it was configured.
+
+    Returns:
+        One section per group, each with its outcomes and their summary.
     """
     grouped: dict[str | None, list[_Outcome]] = {}
     for outcome in outcomes:

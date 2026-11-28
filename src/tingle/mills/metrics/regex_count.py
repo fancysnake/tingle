@@ -34,6 +34,10 @@ def regex_count(ctx: MetricContext) -> MetricResult:
 
     Matching is full-text (multi-line patterns work); each match is
     located at the line where it starts.
+
+    Returns:
+        The number of matches left after `ignore_lines`, with one occurrence per match
+        and the per-file counts as details.
     """
     return located_metric(ctx, find=_finder(_compile(ctx.params)))
 
@@ -45,12 +49,20 @@ def regex_spread(ctx: MetricContext) -> MetricResult:
     a file with forty matches counts once, like a file with one. It is the
     metric for keeping something from spreading, where rewriting the code
     that already has it is not the thing being watched.
+
+    Returns:
+        The number of files with a match, with one occurrence per file at its first
+        match.
     """
     return per_file_result(regex_count(ctx))
 
 
 def _finder(pattern: re.Pattern[str]) -> LocatedFinder:
-    """Locate every match in a file's text, at the line each one starts on."""
+    """Locate every match in a file's text, at the line each one starts on.
+
+    Returns:
+        A finder that gives one occurrence per match and no warnings.
+    """
 
     def find(path: PurePath, text: str) -> tuple[list[Occurrence], list[str]]:
         if not (starts := [match.start() for match in pattern.finditer(text)]):
@@ -65,7 +77,11 @@ def _finder(pattern: re.Pattern[str]) -> LocatedFinder:
 
 
 def _line_starts(text: str) -> list[int]:
-    """Offsets where each line begins; bisect_right(starts, i) is i's line."""
+    """Offsets where each line begins; bisect_right(starts, i) is i's line.
+
+    Returns:
+        The offset of the first character of each line, starting with 0.
+    """
     starts = [0]
     starts.extend(match.end() for match in re.finditer(r"\n", text))
     return starts
@@ -78,6 +94,11 @@ def regex_count_diff(ctx: DiffMetricContext) -> DiffResult:
     containing newlines never match here, and MULTILINE/DOTALL have no
     cross-line effect. The full-repo total uses full-text matching, so
     the two can disagree for such patterns.
+
+    Returns:
+        A diff whose added occurrences are the matches on added lines and whose removed
+        occurrences are the matches on removed lines. A side that cannot be read adds a
+        warning and no occurrence.
     """
     pattern = _compile(ctx.params)
     ignores = compile_ignores(ctx.params)
@@ -113,6 +134,10 @@ def regex_spread_diff(ctx: DiffMetricContext) -> DiffResult:
     patterns and MULTILINE/DOTALL behave here exactly as they do in the
     Total column -- the caveat on `regex_count` in diff mode does not
     apply to this metric.
+
+    Returns:
+        A diff whose added occurrences are the files that match only now, and whose
+        removed occurrences are the files that matched only at the base.
     """
     return presence_crossings(ctx, find=_finder(_compile(ctx.params)))
 
@@ -130,6 +155,10 @@ def _matches_on_lines(
     Each side is filtered against its own text, so a line the metric
     ignores on the branch is equally ignored in the base and the net
     stays honest.
+
+    Returns:
+        One occurrence per match on a line in `lines`, minus the ignored ones. Empty
+        when `lines` is empty. None when `reader` gives no text.
     """
     if not lines:
         return []
@@ -148,7 +177,12 @@ def _matches_on_lines(
 
 
 def validate_params(params: Mapping[str, Any]) -> list[str]:
-    """Check that `pattern` compiles, `flags` are known, and ignores compile."""
+    """Check that `pattern` compiles, `flags` are known, and ignores compile.
+
+    Returns:
+        One message per invalid `pattern`, `flags` or `ignore_lines` param; empty when
+        all are valid.
+    """
     errors: list[str] = validate_ignores(params)
 
     pattern = params.get("pattern")

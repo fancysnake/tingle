@@ -32,7 +32,12 @@ if TYPE_CHECKING:
 
 
 def symbol_uses(ctx: MetricContext) -> MetricResult:
-    """Count references to the `symbol` param across the Python files."""
+    """Count references to the `symbol` param across the Python files.
+
+    Returns:
+        The number of references left after `ignore_lines`, with one occurrence per
+        reference and the per-file counts as details.
+    """
     return located_metric(ctx, find=_finder(_parts(ctx.params)), suffix=".py")
 
 
@@ -44,12 +49,21 @@ def symbol_spread(ctx: MetricContext) -> MetricResult:
     the metric for a strangler fig judged by how far the legacy class has
     got, where reworking the code already using it is not the thing being
     watched.
+
+    Returns:
+        The number of files with a reference, with one occurrence per file at its first
+        reference.
     """
     return per_file_result(symbol_uses(ctx))
 
 
 def _finder(parts: tuple[str, ...]) -> LocatedFinder:
-    """Locate every reference to the symbol in one file's source."""
+    """Locate every reference to the symbol in one file's source.
+
+    Returns:
+        A finder that gives one occurrence per reference, sorted by line. It warns when
+        the file has a syntax error or a star import.
+    """
 
     def find(path: PurePath, text: str) -> tuple[list[Occurrence], list[str]]:
         # every counted occurrence needs the symbol's last part somewhere in
@@ -72,12 +86,22 @@ def _finder(parts: tuple[str, ...]) -> LocatedFinder:
 
 
 def _parts(params: Mapping[str, Any]) -> tuple[str, ...]:
-    """Split the dotted `symbol` param into the chain to look for."""
+    """Split the dotted `symbol` param into the chain to look for.
+
+    Returns:
+        The names between the dots of `symbol`, in order.
+    """
     return tuple(params["symbol"].split("."))
 
 
 def symbol_uses_diff(ctx: DiffMetricContext) -> DiffResult:
-    """Count references on lines the branch added vs lines it removed."""
+    """Count references on lines the branch added vs lines it removed.
+
+    Returns:
+        A diff whose added occurrences are the references on added lines and whose
+        removed occurrences are the references on removed lines. A file that is not
+        Python contributes nothing.
+    """
     find = excusing(_finder(_parts(ctx.params)), compile_ignores(ctx.params))
 
     def per_file(file: FileDiff) -> FileFindings:
@@ -101,12 +125,21 @@ def symbol_spread_diff(ctx: DiffMetricContext) -> DiffResult:
     file that referenced it then and does not now is one less. How much of
     a referencing file the branch rewrote is beside the point, so reworking
     legacy code nets zero while one fresh file importing the class does not.
+
+    Returns:
+        A diff whose added occurrences are the files that reference the symbol only now,
+        and whose removed occurrences are the files that referenced it only at the base.
     """
     return presence_crossings(ctx, find=_finder(_parts(ctx.params)), suffix=".py")
 
 
 def validate_params(params: Mapping[str, Any]) -> list[str]:
-    """Check `symbol` is a Python name and any `ignore_lines` compile."""
+    """Check `symbol` is a Python name and any `ignore_lines` compile.
+
+    Returns:
+        One message per invalid `symbol` or `ignore_lines` param; empty when both are
+        valid.
+    """
     errors = validate_ignores(params)
     symbol = params.get("symbol")
     if (
@@ -132,6 +165,10 @@ def _side_occurrences(
 
     Each side is analysed against its own text, so a line the metric
     ignores on the branch is equally ignored in the base.
+
+    Returns:
+        The hits whose line is in `touched`, and the warnings, each prefixed with the
+        path and the side. No hits and one warning when `reader` gives no text.
     """
     if not touched:
         return [], []
@@ -143,7 +180,12 @@ def _side_occurrences(
 
 
 def _occurrence_lines(tree: ast.AST, parts: tuple[str, ...]) -> tuple[list[int], bool]:
-    """Line numbers of every occurrence; flag = star-import fallback used."""
+    """Line numbers of every occurrence; flag = star-import fallback used.
+
+    Returns:
+        The line of each occurrence, and whether a star import forced bare-name
+        counting.
+    """
     if len(parts) == 1:
         return _bare_occurrences(tree, parts[0]), False
 
@@ -164,6 +206,10 @@ def _collect_bindings(
     An empty suffix means the name is the symbol itself; every such
     binding created by an import counts as one use of the symbol, at the
     import statement's line.
+
+    Returns:
+        The bindings, the lines of the imports that bind the symbol itself, and whether
+        the file has a star import.
     """
     bindings: dict[str, tuple[str, ...]] = {}
     import_lines: list[int] = []
@@ -200,7 +246,11 @@ def _bind_from_import(
     *,
     bindings: dict[str, tuple[str, ...]],
 ) -> list[int]:
-    """Bind from-imported names; return lines that import the symbol itself."""
+    """Bind from-imported names; return lines that import the symbol itself.
+
+    Returns:
+        The line of the statement, once per alias that binds the symbol itself.
+    """
     module = tuple(node.module.split(".")) if node.module else ()
     use_lines: list[int] = []
     for alias in node.names:
@@ -224,7 +274,12 @@ def _align_prefix(
 def _align_anywhere(
     chain: tuple[str, ...], parts: tuple[str, ...]
 ) -> tuple[str, ...] | None:
-    """Best-effort alignment for relative imports, package unknown."""
+    """Best-effort alignment for relative imports, package unknown.
+
+    Returns:
+        The parts of the symbol that follow `chain`, at the first place `chain` occurs
+        in `parts`; None when it occurs nowhere.
+    """
     for start in range(len(parts)):
         if parts[start : start + len(chain)] == chain:
             return parts[start + len(chain) :]

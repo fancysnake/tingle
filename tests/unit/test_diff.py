@@ -46,7 +46,11 @@ def _touched_files(ctx: DiffMetricContext) -> DiffResult:
 
 
 def _base_lines(ctx: DiffMetricContext) -> DiffResult:
-    """Count the base side's lines, which means actually reading it."""
+    """Count the base side's lines, which means actually reading it.
+
+    Returns:
+        A result whose net is the line count of the readable base files.
+    """
     texts = [ctx.read_base(file.path) for file in ctx.files]
     return DiffResult(net=sum(len(text.splitlines()) for text in texts if text))
 

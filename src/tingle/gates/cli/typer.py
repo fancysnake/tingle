@@ -106,7 +106,12 @@ class _MetricRequest:
         metric: list[str] | None,
         group: list[str] | None,
     ) -> _MetricRequest:
-        """Read one command's options: naming a base is asking for --diff."""
+        """Read one command's options: naming a base is asking for --diff.
+
+        Returns:
+            The request, with `diff` set when `base` is given, and the selection as
+            tuples.
+        """
         return cls(
             diff=diff or base is not None,
             base=base,
@@ -207,10 +212,7 @@ class CliGate:
         annotation per addition.
         """
         if json_out and github:
-            typer.echo(
-                "usage error: --json and --github both print to stdout", err=True
-            )
-            raise typer.Exit(2)
+            self._usage_failure("--json and --github both print to stdout")
         report, verdict = self._collect_check(config, base)
         if json_out:
             typer.echo(render.check_json(report, verdict))
@@ -229,8 +231,7 @@ class CliGate:
             )
         self._finish_diff(report)
         if verdict.failed:
-            typer.echo(render.check_reason(verdict), err=True)
-            raise typer.Exit(1)
+            self._check_failure(verdict)
 
     def report(
         self,
@@ -251,11 +252,7 @@ class CliGate:
     ) -> None:
         """Print the full report: every occurrence with file and line."""
         if cobertura and (json_out or diff or base is not None):
-            typer.echo(
-                "usage error: --cobertura cannot be combined with --json or --diff",
-                err=True,
-            )
-            raise typer.Exit(2)
+            self._usage_failure("--cobertura cannot be combined with --json or --diff")
         request = _MetricRequest.of(
             diff=diff, base=base, config=config, metric=metric, group=group
         )
@@ -324,8 +321,7 @@ class CliGate:
         try:
             library = self._services.config.list_library(package)
         except TemplateNotFoundError as exc:
-            typer.echo(f"library error: {exc.args[0]}", err=True)
-            raise typer.Exit(2) from None
+            self._library_failure(exc)
         for problem in library.problems:
             typer.echo(f"config error: {problem}", err=True)
         if expand:
@@ -415,7 +411,12 @@ class CliGate:
             self._finish_run(report)
 
     def _collector(self, config: Config, request: _MetricRequest) -> Collect:
-        """Bind the run the TUI will start once it is on screen."""
+        """Bind the run the TUI will start once it is on screen.
+
+        Returns:
+            A function that takes the progress sink and the checkpoint. It runs the diff
+            against `request.base` when the request asks for one, else the plain run.
+        """
         if request.diff:
 
             def collect_diff(
@@ -447,6 +448,13 @@ class CliGate:
         report, so the two errors it can raise are still reported by the
         command line that knows what they mean -- the TUI only carries
         them out.
+
+        Returns:
+            The report the app measured.
+
+        Raises:
+            typer.Exit: With the app's return code, or 1, when the app ended without a
+                result.
         """
         # imported lazily: textual is heavy and only needed on this path
         from tingle.gates.cli.textual.browse import (  # pylint: disable=import-outside-toplevel
@@ -519,6 +527,21 @@ class CliGate:
             return self._services.metrics.check(config, base)
         except DiffSourceError as exc:
             self._reported(exc)
+
+    @staticmethod
+    def _usage_failure(message: str) -> NoReturn:
+        typer.echo(f"usage error: {message}", err=True)
+        raise typer.Exit(2)
+
+    @staticmethod
+    def _check_failure(verdict: CheckVerdict) -> NoReturn:
+        typer.echo(render.check_reason(verdict), err=True)
+        raise typer.Exit(1)
+
+    @staticmethod
+    def _library_failure(exc: TemplateNotFoundError) -> NoReturn:
+        typer.echo(f"library error: {exc.args[0]}", err=True)
+        raise typer.Exit(2) from None
 
     @staticmethod
     def _diff_failure(exc: DiffSourceError) -> NoReturn:
@@ -607,6 +630,10 @@ def _library_table(entries: Sequence[LibraryEntry], *, package: str) -> Table:
     Every cell a template supplies is `Text`, not markup: a description
     mentioning `[tool.ruff]` is prose, and rich would read the brackets as
     a tag and swallow it -- or, unbalanced, refuse to draw the table.
+
+    Returns:
+        A table with one row per template: its path without the package prefix, its
+        type, its group and its description.
     """
     table = Table(
         Column("Template", no_wrap=True),

@@ -303,7 +303,7 @@ def test_a_measured_number_is_ranked_against_the_guide_it_is_given() -> None:
 
 
 def test_measuring_nothing_earns_no_emoji() -> None:
-    assert outcome_emoji(None, 100) == ""
+    assert not outcome_emoji(None, 100)
 
 
 def test_severity_ratio_of_nothing_is_zero_and_never_divides() -> None:
@@ -312,8 +312,8 @@ def test_severity_ratio_of_nothing_is_zero_and_never_divides() -> None:
     A group whose metrics all errored sums no guides, so the zero case has
     to be answered before anything is divided.
     """
-    assert severity_ratio(0, guide=100) == 0.0
-    assert severity_ratio(0, guide=0) == 0.0
+    assert severity_ratio(0, guide=100) == pytest.approx(0.0)
+    assert severity_ratio(0, guide=0) == pytest.approx(0.0)
 
 
 def test_severity_ratio_climbs_with_the_value() -> None:
@@ -322,4 +322,4 @@ def test_severity_ratio_climbs_with_the_value() -> None:
 
 def test_severity_ratio_is_one_at_the_guide() -> None:
     """The anchor the ladder is built on: full-size debt is exactly 1.0."""
-    assert severity_ratio(100, 100) == 1.0
+    assert severity_ratio(100, 100) == pytest.approx(1.0)

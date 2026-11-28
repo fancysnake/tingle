@@ -191,7 +191,11 @@ class MetricsApp(App[Measured]):
         self.measured = Measured()
 
     def compose(self) -> ComposeResult:
-        """Header, the table the whole report lives in, and the key legend."""
+        """Header, the table the whole report lives in, and the key legend.
+
+        Yields:
+            The header, the table, the hidden search bar, the sort bar and the footer.
+        """
         yield Header()
         self.sub_title = str(self._root)
         table = BrowseTable(cursor_type="row")
@@ -391,7 +395,11 @@ class MetricsApp(App[Measured]):
         )
 
     def _current(self) -> Row | None:
-        """Return the row the cursor is on, if the table has any."""
+        """Return the row the cursor is on, if the table has any.
+
+        Returns:
+            The row at the cursor, or None when the cursor is outside the rows.
+        """
         cursor = self.query_one(BrowseTable).cursor_row
         if 0 <= cursor < len(self._rows):
             return self._rows[cursor]
@@ -401,7 +409,11 @@ class MetricsApp(App[Measured]):
         return row.key if (row := self._current()) is not None else None
 
     def _index_of(self, key: str | None) -> int:
-        """Where `key` sits now, or the top if the redraw left it behind."""
+        """Where `key` sits now, or the top if the redraw left it behind.
+
+        Returns:
+            The index of the row with `key`; 0 when `key` is None or no row has it.
+        """
         if key is None:
             return 0
         return next(
@@ -414,6 +426,10 @@ class MetricsApp(App[Measured]):
         Folding from a detail or a hit folds the metric above it, which is
         what makes the left arrow read as "out of here" rather than as a
         key that does nothing on most of the rows it can reach.
+
+        Returns:
+            The current row when it can fold, else its parent row; None when there is
+            neither.
         """
         if (row := self._current()) is None:
             return None
@@ -422,7 +438,12 @@ class MetricsApp(App[Measured]):
         return self._row(row.parent) if row.parent is not None else None
 
     def _enclosing_key(self) -> str | None:
-        """Find the top-level row holding the cursor: where fold-all leaves it."""
+        """Find the top-level row holding the cursor: where fold-all leaves it.
+
+        Returns:
+            The key of the ancestor row that has no parent, or None when no row is
+            current.
+        """
         row = self._current()
         while row is not None and row.parent is not None:
             row = self._row(row.parent)
@@ -491,6 +512,11 @@ def _sort_line(
 
     The rows counted are the ones just drawn: projecting them again would
     rescan every occurrence of every metric, once per keystroke typed.
+
+    Returns:
+        The search query with the count of matched metrics; else the sort steps in
+        order, with a note when the view is flat; `sort: config order` when nothing
+        sorts.
     """
     if (search := state.search) is not None:
         found = sum(1 for row in rows if row.kind is RowKind.METRIC)
@@ -512,6 +538,10 @@ def _cells(row: Row) -> tuple[Text, Text, Text]:
 
     Every cell is a `Text`, not markup, so a metric named `[b]` is a
     metric named `[b]` rather than an instruction to the renderer.
+
+    Returns:
+        The outline cell (indent, fold marker, label), the dim type cell and the value
+        cell.
     """
     label, kind, value = row.cells
     outline = Text.assemble(

@@ -63,6 +63,9 @@ def abandon_if_cancelled() -> None:
     be made to; it has to notice and return. Nothing joins the walk in
     the meantime, so the interpreter waits on it after the app is gone --
     the terminal comes back and the shell does not.
+
+    Raises:
+        RunStoppedError: When the current worker is cancelled.
     """
     if get_current_worker().is_cancelled:
         raise RunStoppedError

@@ -46,6 +46,10 @@ def located_metric(
     count what is left. That sameness lives here, so `ignore_lines` works
     the same way in every metric that supports it -- and an ignored hit
     leaves no trace, neither in the value nor in the per-file details.
+
+    Returns:
+        The count of the hits left after `ignore_lines`, with the per-file counts as
+        details and each finder warning prefixed with its file.
     """
     ignores = compile_ignores(ctx.params)
     details: dict[str, int] = {}
@@ -61,14 +65,23 @@ def located_metric(
 
 
 def compile_ignores(params: Mapping[str, Any]) -> tuple[re.Pattern[str], ...]:
-    """Compile the metric's `ignore_lines` patterns; empty when it has none."""
+    """Compile the metric's `ignore_lines` patterns; empty when it has none.
+
+    Returns:
+        One compiled pattern per `ignore_lines` entry, in the order given.
+    """
     return tuple(
         re.compile(pattern) for pattern in params.get(IGNORE_LINES_PARAM, []) or []
     )
 
 
 def validate_ignores(params: Mapping[str, Any]) -> list[str]:
-    """Check that `ignore_lines` is a list of strings that compile."""
+    """Check that `ignore_lines` is a list of strings that compile.
+
+    Returns:
+        One message per problem: a wrong type, or a pattern that does not compile. Empty
+        when `ignore_lines` is valid or absent.
+    """
     if (patterns := params.get(IGNORE_LINES_PARAM)) is None:
         return []
     if not isinstance(patterns, list) or not all(
@@ -93,6 +106,10 @@ def drop_ignored(
     excuses `ANY` used as a placeholder without anchoring. A multi-line
     match is located at the line it starts on, so that first line is the
     only one tested.
+
+    Returns:
+        The occurrences whose line no pattern matches, in their order. An occurrence
+        without a line, or with a line outside the text, is kept.
     """
     if not patterns or not occurrences:
         return occurrences
@@ -112,6 +129,10 @@ def excusing(
     Every metric that excuses hits does it against the text the hits were
     found in, so the finder and its excuses travel together rather than as
     two things each caller has to remember to pair.
+
+    Returns:
+        A finder that gives the hits of `find` minus the excused ones, and its warnings
+        unchanged.
     """
 
     def find_kept(path: PurePath, text: str) -> tuple[list[Occurrence], list[str]]:
@@ -138,6 +159,9 @@ def readable_files(
     `suffix` restricts the walk to one extension; those files are skipped
     silently, since a metric that only reads Python has nothing to say
     about a PNG.
+
+    Yields:
+        Each path with its text, in the order of `ctx.files`.
     """
     for path in ctx.files:
         if suffix is not None and path.suffix != suffix:
@@ -151,7 +175,11 @@ def readable_files(
 def located_result(
     occurrences: list[Occurrence], *, details: dict[str, int], warnings: list[str]
 ) -> MetricResult:
-    """Build the result of a metric whose value is its occurrence count."""
+    """Build the result of a metric whose value is its occurrence count.
+
+    Returns:
+        A result whose value is `len(occurrences)`, with the given details and warnings.
+    """
     return MetricResult(
         value=len(occurrences),
         details=details,
@@ -172,6 +200,10 @@ def per_file_result(located: MetricResult) -> MetricResult:
     heavily a file is involved -- so for a collapsed result the details can
     sum to more than the value. Each file's occurrence is placed at its first
     hit, which is the useful line to open.
+
+    Returns:
+        A result whose value is the number of files with a hit, with one occurrence per
+        file. Details and warnings are those of `located`.
     """
     first: dict[str, int | None] = {}
     for occurrence in located.occurrences:
@@ -207,6 +239,10 @@ def presence_crossings(
     current side, and that is not a problem worth a warning. A file neither
     side will read is a binary or a mode-only change: it holds the thing on
     neither side, which is unremarkable rather than worth warning twice.
+
+    Returns:
+        A diff whose added occurrences are the files that hold the thing only now, and
+        whose removed occurrences are the files that held it only at the base.
     """
     kept = excusing(find, compile_ignores(ctx.params))
 
@@ -243,7 +279,12 @@ _BASE = _Side("base", FileStatus.ADDED)
 def _side_presence(
     text: str | None, file: FileDiff, *, find: LocatedFinder, side: _Side
 ) -> tuple[bool, list[str]]:
-    """Ask one side whether the thing is there; absent when it will not read."""
+    """Ask one side whether the thing is there; absent when it will not read.
+
+    Returns:
+        Whether the finder had a hit in `text`, and the warnings, each prefixed with the
+        file and the side.
+    """
     if text is None:
         expected = file.status is not side.absent_status
         return False, [f"{file.path}: {side.label} side unreadable"] if expected else []
@@ -258,6 +299,10 @@ def accumulate_diff(
     """Fold each file's findings into one diff result.
 
     Details carry the per-file net, and only for files the branch moved.
+
+    Returns:
+        A diff whose added and removed counts sum those of every file, with the warnings
+        in file order.
     """
     added: list[Occurrence] = []
     removed: list[Occurrence] = []

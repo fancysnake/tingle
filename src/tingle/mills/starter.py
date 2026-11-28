@@ -16,7 +16,13 @@ if TYPE_CHECKING:
 
 
 def starter_bases(project: ProjectFiles) -> tuple[str, ...]:
-    """Return the template bases of every recognised tool the project configures."""
+    """Return the template bases of every recognised tool the project configures.
+
+    Returns:
+        The bases of each starter tool that a shared config file names or
+        whose own config file exists, each base once, in `STARTER_TOOLS`
+        order.
+    """
     named = _configured(project)
     return tuple(
         dict.fromkeys(
@@ -35,6 +41,10 @@ def _configured(project: ProjectFiles) -> set[str]:
     A file that does not parse names nothing, not even the sections read
     before the error: this is a guess at a starter, and the tool the file
     belongs to will report it.
+
+    Returns:
+        The tool names from the `[tool.*]` tables of the pyproject file and
+        from the sections of each ini file.
     """
     names = set(_pyproject_tools(project))
     for file in INI_FILES:
@@ -64,5 +74,10 @@ def _ini_tools(project: ProjectFiles, file: str) -> list[str]:
 
 
 def _tool_name(section: str) -> str:
-    """`[tool:pytest]`, `[coverage:run]` and `[pylint.main]` each name their tool."""
+    """`[tool:pytest]`, `[coverage:run]` and `[pylint.main]` each name their tool.
+
+    Returns:
+        The section name without a `tool:` prefix, cut at the first `:` or
+        `.`.
+    """
     return re.split(r"[:.]", section.removeprefix("tool:"), maxsplit=1)[0]

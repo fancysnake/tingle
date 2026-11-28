@@ -8,7 +8,9 @@ of the same name — pytest requires the parameter to match the fixture.
 from __future__ import annotations
 
 import asyncio
-import subprocess
+
+# the fixtures build real repositories with git
+import subprocess  # ruff: ignore[suspicious-subprocess-import]
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
@@ -79,19 +81,31 @@ BRANCH_PYPROJECT = '[tool.ruff.lint]\nignore = ["E501", "D203"]\n'
 
 @pytest.fixture
 def config_text() -> str:
-    """Return the tingle.toml the repo fixture is built around."""
+    """Return the tingle.toml the repo fixture is built around.
+
+    Returns:
+        The `CONFIG` text.
+    """
     return CONFIG
 
 
 @pytest.fixture
 def counting_config_text() -> str:
-    """Return the tingle.toml the plain report tests are built around."""
+    """Return the tingle.toml the plain report tests are built around.
+
+    Returns:
+        The `COUNTING_CONFIG` text.
+    """
     return COUNTING_CONFIG
 
 
 @pytest.fixture
 def workdir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Make an empty directory the current one, and return it."""
+    """Make an empty directory the current one, and return it.
+
+    Returns:
+        The temporary directory, now the working directory.
+    """
     monkeypatch.chdir(tmp_path)
     return tmp_path
 
@@ -102,7 +116,11 @@ def _git(cwd: Path, *args: str) -> None:
 
 @pytest.fixture
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Repo on branch `feature`: +2 committed noqa, +1 untracked, +1 ignore."""
+    """Repo on branch `feature`: +2 committed noqa, +1 untracked, +1 ignore.
+
+    Returns:
+        The repo root, now the working directory.
+    """
     root = tmp_path / "repo"
     src = root / "src"
     src.mkdir(parents=True)
@@ -126,7 +144,11 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def fixture_branched(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> Callable[[Mapping[str, str]], Path]:
-    """Commit files to main and return a function leaving a fresh branch on them."""
+    """Commit files to main and return a function leaving a fresh branch on them.
+
+    Returns:
+        A builder that takes file contents by name and returns the repo root.
+    """
 
     def build(files: Mapping[str, str]) -> Path:
         _git(tmp_path, "init", "-q", "-b", "main")
@@ -143,7 +165,11 @@ def fixture_branched(
 
 @pytest.fixture
 def strict_repo(branched: Callable[[Mapping[str, str]], Path]) -> Path:
-    """Build a repo whose strict base holds one known hit, on a fresh branch."""
+    """Build a repo whose strict base holds one known hit, on a fresh branch.
+
+    Returns:
+        The repo root, with `tingle.toml` and `a.py` committed on main.
+    """
     return branched({"tingle.toml": STRICT_CONFIG, "a.py": "x = 1  # debt\n"})
 
 
@@ -153,6 +179,9 @@ def interactive(monkeypatch: pytest.MonkeyPatch) -> list[MetricsApp]:
 
     The app is real and so is the service graph behind it; only `run` is
     replaced, since a launched TUI would sit waiting for a keystroke.
+
+    Returns:
+        The list each app is appended to when the gate runs it.
     """
     built: list[MetricsApp] = []
 
