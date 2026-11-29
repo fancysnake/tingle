@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import os
 import re
-import subprocess
+
+# the adapter's whole job is invoking the git executable
+import subprocess  # ruff: ignore[suspicious-subprocess-import]
 from dataclasses import dataclass, field
 from pathlib import Path, PurePath
 from typing import TYPE_CHECKING
@@ -56,6 +58,14 @@ class GitCli:
 
         An unborn HEAD shares no history with any ref: only `HEAD` or its own
         branch name is accepted, and the diff runs against the empty tree.
+
+        Returns:
+            The base ref as resolved, the merge-base commit (None for an unborn HEAD),
+            and one entry per changed or untracked file.
+
+        Raises:
+            DiffSourceError: When HEAD has no commit and `base` is neither `HEAD` nor
+                the checked-out branch name.
         """
         if (unborn := self._unborn_branch()) is None:
             base_ref = self._resolve_ref(base)
@@ -80,7 +90,15 @@ class GitCli:
         )
 
     def read_base(self, path: PurePath) -> bytes | None:
-        """Return the file's bytes at the merge-base, mirroring worktree read()."""
+        """Return the file's bytes at the merge-base, mirroring worktree read().
+
+        Returns:
+            The blob's bytes, or None when HEAD had no commit or the merge-base holds no
+            such file.
+
+        Raises:
+            DiffSourceError: When called before `branch_diff`.
+        """
         if not self._diffed:
             msg = "read_base() called before branch_diff()"
             raise DiffSourceError(msg)
@@ -106,7 +124,11 @@ class GitCli:
         raise DiffSourceError(msg)
 
     def _unborn_branch(self) -> str | None:
-        """Name the checked-out branch if it has no commit yet."""
+        """Name the checked-out branch if it has no commit yet.
+
+        Returns:
+            The branch name, or None when HEAD has a commit or names no branch.
+        """
         if self._git("rev-parse", "--verify", "--quiet", "HEAD").returncode == 0:
             return None
         result = self._git("symbolic-ref", "--quiet", "--short", "HEAD")
@@ -156,6 +178,10 @@ class GitCli:
         metric counts differently for being untracked. Python splits lines
         on more than that -- a carriage return, a form feed -- and every
         one of those would be a line git never saw.
+
+        Returns:
+            The numbers from 1 to the count of line feeds, plus one more for a last line
+            without a line feed. Empty for a binary or unreadable file.
         """
         try:
             data = (self._root / path).read_bytes()
@@ -243,6 +269,9 @@ def _header_path(line: str) -> PurePath:
 
     With renames disabled both sides are identical, so the midpoint of the
     remainder is the split; text diffs override this from the ---/+++ lines.
+
+    Returns:
+        The path on the `a/` side of the header.
     """
     rest = line.removeprefix("diff --git a/")
     half = (len(rest) - len(" b/")) // 2

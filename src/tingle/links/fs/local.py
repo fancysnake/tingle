@@ -56,6 +56,10 @@ class LocalProjectFiles:
         cannot change which files a metric sees: a link to a directory is
         not descended into, so a cycle cannot hang the walk, while a link
         to a file is followed and counts as the file it points at.
+
+        Yields:
+            The path of each file, relative to the root. Files below a pruned directory
+            are left out.
         """
         root = PurePath()
         stack = [(str(self._root), root)]
@@ -72,18 +76,31 @@ class LocalProjectFiles:
                     yield relative / entry.name
 
     def _prunes(self, name: str, *, at_root: bool) -> bool:
-        """Whether a directory of this name, at this depth, is unreachable."""
+        """Whether a directory of this name, at this depth, is unreachable.
+
+        Returns:
+            True when the name is pruned at every depth, or is pruned at the root and
+            `at_root` is set.
+        """
         return name in self._anywhere or (at_root and name in self._at_root)
 
     def read(self, path: PurePath) -> bytes | None:
-        """Return the file's raw bytes, or None if it cannot be read."""
+        """Return the file's raw bytes, or None if it cannot be read.
+
+        Returns:
+            The file's content, or None when the read raises OSError.
+        """
         try:
             return (self._root / path).read_bytes()
         except OSError:
             return None
 
     def exists(self, path: PurePath) -> bool:
-        """Return whether the file exists under the root."""
+        """Return whether the file exists under the root.
+
+        Returns:
+            True when the path is a file or a link to one.
+        """
         return (self._root / path).is_file()
 
 
@@ -97,6 +114,9 @@ def _listing(directory: str) -> list[os.DirEntry[str]]:
 
     Skipping an unreadable directory rather than failing on it is what
     rglob did, and a source tree is exactly where one turns up.
+
+    Returns:
+        The directory's entries, or an empty list when the scan raises OSError.
     """
     try:
         return list(os.scandir(directory))
@@ -111,6 +131,10 @@ def _kind(entry: os.DirEntry[str]) -> _Kind:
     makes an entry unreadable -- it went away mid-walk, it is a link that
     points at itself -- leaves neither of them answerable, and an entry
     nobody can classify is one to leave alone.
+
+    Returns:
+        "directory" for a directory that is not a link, "file" for a file or a link to
+        one, and "" for anything else or an entry that cannot be read.
     """
     try:
         return (

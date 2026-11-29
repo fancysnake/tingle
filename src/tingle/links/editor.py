@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
+
+# the adapter runs VS Code's `code` executable; no package does that
+import subprocess  # ruff: ignore[suspicious-subprocess-import]
 from typing import TYPE_CHECKING
 
 from tingle.pacts.editor import EditorError
@@ -48,6 +50,10 @@ class VsCodeCli:
         A shim that is gone by the time it is called, or one that hangs
         long enough to be given up on, becomes an EditorError: the caller
         has a reader to tell, and this has nothing else to do with it.
+
+        Raises:
+            EditorError: When `code` cannot be started, or does not exit before the
+                spawner gives up on it.
         """
         if (code := self._which("code")) is None:
             return

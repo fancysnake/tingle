@@ -174,7 +174,11 @@ def test_only_loosening_with_company_fails() -> None:
 
 
 def _service() -> tuple[StrictService, MagicMock, MagicMock]:
-    """Build a service whose base asks for strict, over an empty tree."""
+    """Build a service whose base asks for strict, over an empty tree.
+
+    Returns:
+        The service, its config mock and its project-files mock.
+    """
     project_files = MagicMock()
     project_files.return_value.walk.return_value = ()
     configs = MagicMock()

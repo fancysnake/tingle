@@ -53,7 +53,11 @@ class LoadingScreen(Screen[None]):
         self._phase: RunPhase | None = None
 
     def compose(self) -> ComposeResult:
-        """Lay the three lines out, centred on an otherwise bare screen."""
+        """Lay the three lines out, centred on an otherwise bare screen.
+
+        Yields:
+            The flavour label, a progress bar without a total, and the `#doing` label.
+        """
         with Middle(), Center():
             yield Label(next(self._lines), id="flavour")
             # no total yet: the walk has no known size, and an indeterminate
@@ -95,6 +99,10 @@ def plainly(progress: RunProgress) -> str:
 
     Counted rather than proportional while scanning, because there is no
     denominator to be a proportion of.
+
+    Returns:
+        The phase name with the count of files scanned, with the base of the diff, or
+        with the metric's label and its position among the metrics.
     """
     if progress.phase is RunPhase.SCANNING:
         return f"scanning — {progress.done} files"

@@ -73,6 +73,13 @@ class TomlConfigStore(ConfigStore):
 
         Returns the file the configuration came from and its raw, unvalidated
         content.
+
+        Returns:
+            The config file's path, and its parsed content before validation.
+
+        Raises:
+            ConfigNotFoundError: When `override` is not a file, or when `root` holds
+                neither a tingle.toml nor a `[tool.tingle]` table.
         """
         if override is not None:
             if not override.is_file():
@@ -99,6 +106,10 @@ class TomlConfigStore(ConfigStore):
 
         Discovery is the same as `load_raw`'s, behind a file `--config`
         named, so a branch pointing at a new file still meets the base's own.
+
+        Returns:
+            The config file's path within the revision and its parsed content, or None
+            when the revision holds no configuration.
         """
         path = PurePath(name)
         known = name in {TINGLE_FILE, PYPROJECT_FILE}
@@ -113,6 +124,11 @@ class TomlConfigStore(ConfigStore):
 
         A pyproject.toml holds everything else too, so its other tables are
         compared; any other config file is tingle's entirely.
+
+        Returns:
+            True when the file is not a pyproject.toml, or when every table outside
+            `[tool.tingle]` is equal in both copies. False when a copy is not valid
+            TOML.
         """
         if path.name != PYPROJECT_FILE:
             return True
@@ -126,6 +142,10 @@ class TomlConfigStore(ConfigStore):
 
         tingle.toml wins; pyproject.toml only when it already carries a
         [tool.tingle] table; otherwise a fresh tingle.toml (to be created).
+
+        Returns:
+            The path of the file to edit. It does not exist yet when the answer is a
+            fresh tingle.toml.
         """
         tingle = root / TINGLE_FILE
         if tingle.is_file():
@@ -153,7 +173,11 @@ class TomlConfigStore(ConfigStore):
         path.write_text(tomlkit.dumps(document), encoding="utf-8")
 
     def render_metric(self, metric: Mapping[str, Any]) -> str:
-        """Write a metric entry out as the `[[metrics]]` TOML it is."""
+        """Write a metric entry out as the `[[metrics]]` TOML it is.
+
+        Returns:
+            The TOML text, without leading or trailing whitespace.
+        """
         document = tomlkit.document()
         metrics = tomlkit.aot()
         metrics.append(_metric_table(metric))
@@ -161,12 +185,20 @@ class TomlConfigStore(ConfigStore):
         return tomlkit.dumps(document).strip()
 
     def write_starter(self, root: Path, bases: Sequence[str]) -> Path:
-        """Create a starter tingle.toml of a metric per base; refuse to overwrite."""
+        """Create a starter tingle.toml of a metric per base; refuse to overwrite.
+
+        Returns:
+            The path of the tingle.toml that was written.
+        """
         metrics = "\n\n".join(self.render_metric({"base": base}) for base in bases)
         return self._create_starter(root, STARTER_DETECTED + metrics)
 
     def write_examples(self, root: Path) -> Path:
-        """Create the commented generic tingle.toml; refuse to overwrite."""
+        """Create the commented generic tingle.toml; refuse to overwrite.
+
+        Returns:
+            The path of the tingle.toml that was written.
+        """
         return self._create_starter(root, STARTER_EXAMPLES)
 
     def _create_starter(self, root: Path, body: str) -> Path:
@@ -174,6 +206,12 @@ class TomlConfigStore(ConfigStore):
 
         A [tool.tingle] table counts as existing config: a tingle.toml beside
         it would win and silently shadow it.
+
+        Returns:
+            The path of the tingle.toml that was written.
+
+        Raises:
+            ConfigError: When the file that `edit_target` picks already exists.
         """
         if (target := self.edit_target(root)).exists():
             raise ConfigError([f"{target} already holds the tingle config"])
@@ -188,6 +226,10 @@ def _discovered(
 
     `tingle.toml` wins over `[tool.tingle]` in `pyproject.toml`. Errors name
     each file under `labelled`.
+
+    Returns:
+        The config file's path as `read` takes it, and its parsed content. None when
+        neither file holds a configuration.
     """
     if (data := read(PurePath(TINGLE_FILE))) is not None:
         return PurePath(TINGLE_FILE), _parsed(data, labelled / TINGLE_FILE)
@@ -200,7 +242,11 @@ def _discovered(
 
 
 def _metric_table(metric: Mapping[str, Any]) -> Table:
-    """Build one `[[metrics]]` table, however it is about to be used."""
+    """Build one `[[metrics]]` table, however it is about to be used.
+
+    Returns:
+        A tomlkit table that holds the metric's keys in their given order.
+    """
     table = tomlkit.table()
     for key, value in metric.items():
         table[key] = _value(value)
@@ -214,6 +260,10 @@ def _value(value: object) -> object:
     doubles every backslash in one. A literal string cannot hold a single
     quote or a newline, so tomlkit is asked and takes the basic form back
     when it says no.
+
+    Returns:
+        A literal TOML string for a string that holds a backslash, a basic string when
+        the literal form cannot hold it, and any other value unchanged.
     """
     if isinstance(value, str) and "\\" in value:
         try:
@@ -224,7 +274,11 @@ def _value(value: object) -> object:
 
 
 def _tool_tingle(pyproject: Path) -> dict[str, Any] | None:
-    """Return the [tool.tingle] table of a pyproject.toml, None if it has none."""
+    """Return the [tool.tingle] table of a pyproject.toml, None if it has none.
+
+    Returns:
+        The table as parsed, or None when the file has no such table.
+    """
     return _section(_parsed(pyproject.read_bytes(), pyproject), pyproject)
 
 
@@ -236,7 +290,11 @@ def _section(parsed: dict[str, Any], label: object) -> dict[str, Any] | None:
 
 
 def _beside_config(data: bytes | None) -> dict[str, Any]:
-    """Parse a pyproject.toml into everything but tingle's own table."""
+    """Parse a pyproject.toml into everything but tingle's own table.
+
+    Returns:
+        The parsed tables with `tool.tingle` removed. Empty when `data` is None.
+    """
     parsed = _parsed(data or b"", PYPROJECT_FILE)
     parsed.get("tool", {}).pop("tingle", None)
     return parsed

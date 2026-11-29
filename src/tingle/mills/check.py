@@ -19,6 +19,10 @@ def judge(report: DiffReport, spec: CheckSpec) -> CheckVerdict:
     total nor fail the check. Metrics that errored are left to the caller
     to report — a metric that could not be measured is not evidence that
     the branch got better or worse.
+
+    Returns:
+        The verdict: the metrics whose net is above zero, the net total, the count of
+        metrics judged, and whether the policy is exceeded.
     """
     judged: list[DiffOutcome] = [
         outcome

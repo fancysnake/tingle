@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import re
-import subprocess
+
+# the adapter must turn subprocess's own timeout into an EditorError
+import subprocess  # ruff: ignore[suspicious-subprocess-import]
 from typing import TYPE_CHECKING
 
 import pytest

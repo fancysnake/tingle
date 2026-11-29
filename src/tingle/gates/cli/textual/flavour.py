@@ -74,6 +74,9 @@ def rotation() -> Iterator[str]:
     `secrets` rather than `random` because the pool needs no reproducible
     order and this is the stdlib source that is not a pseudo-random one;
     nothing here is a security claim.
+
+    Returns:
+        An iterator that cycles through `LINES` without end, from a random start.
     """
     start = secrets.randbelow(len(LINES))
     return cycle(LINES[start:] + LINES[:start])

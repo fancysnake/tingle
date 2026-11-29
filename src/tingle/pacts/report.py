@@ -53,6 +53,10 @@ def stat_text(stat: Stat | None, *, width: int = 0) -> str:
     emoji lands in the same place and the digits line up under each other.
     No stat at all is a number nobody could work out, which ranks as
     nothing and reads as such.
+
+    Returns:
+        The emoji, a space and the value right-aligned in `width` columns.
+        `UNKNOWN_STAT` when there is no stat.
     """
     if stat is None:
         return UNKNOWN_STAT
@@ -60,7 +64,11 @@ def stat_text(stat: Stat | None, *, width: int = 0) -> str:
 
 
 def net_text(net: int) -> str:
-    """Render what a branch did to a metric, sign and all."""
+    """Render what a branch did to a metric, sign and all.
+
+    Returns:
+        `net` and the number with its sign, such as `net +3` or `net -2`.
+    """
     return f"net {net:+d}"
 
 
@@ -102,6 +110,10 @@ class MeasuredOutcome:
         A run and a diff isolate their metrics the same way and say the
         same thing about one that failed; only the kind of outcome they
         hand back differs, which is what `cls` is.
+
+        Returns:
+            An outcome of this class with an empty emoji and `error` set to
+            the exception's type name and message.
         """
         return cls(
             spec=spec,

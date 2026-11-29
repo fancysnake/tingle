@@ -52,6 +52,9 @@ def make_config(
 
     `extra_ranges` names ranges beside the default one, for the tests
     that check a metric measured over something other than the default.
+
+    Returns:
+        A config rooted at `/proj` whose default range is `PYTHON_RANGE`.
     """
     return Config(
         root=Path("/proj"),
@@ -66,7 +69,11 @@ def make_config(
 def metric_context(
     contents: Mapping[str, str | None], params: Mapping[str, Any] | None = None
 ) -> MetricContext:
-    """Measure over `contents`: every key is a file, `None` an unreadable one."""
+    """Measure over `contents`: every key is a file, `None` an unreadable one.
+
+    Returns:
+        A context whose `read` and `exists` answer from `contents`.
+    """
     return MetricContext(
         files=tuple(PurePath(name) for name in contents),
         read=lambda path: contents.get(str(path)),
@@ -82,7 +89,11 @@ def diff_context(
     base: Mapping[str, str | None] | None = None,
     params: Mapping[str, Any] | None = None,
 ) -> DiffMetricContext:
-    """Measure `files` against `current` content, with `base` as the old side."""
+    """Measure `files` against `current` content, with `base` as the old side.
+
+    Returns:
+        A context whose `read` answers from `current` and `read_base` from `base`.
+    """
     was = base or {}
     return DiffMetricContext(
         files=files,
@@ -98,7 +109,11 @@ def modified(
     added: frozenset[int] = frozenset(),
     removed: frozenset[int] = frozenset(),
 ) -> FileDiff:
-    """Change `path`, touching the given line numbers on each side."""
+    """Change `path`, touching the given line numbers on each side.
+
+    Returns:
+        A `MODIFIED` diff of `path` with those added and removed lines.
+    """
     return FileDiff(
         path=PurePath(path),
         status=FileStatus.MODIFIED,

@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
+
+# the action runs its filter through the jq executable, so the test does too
+import subprocess  # ruff: ignore[suspicious-subprocess-import]
 from pathlib import Path
 
 ROOT = Path(__file__).parents[2]

@@ -120,7 +120,7 @@ def test_escape_leaves_search_mode_and_restores_the_outline_untouched() -> None:
             await pilot.press("escape")
 
             assert outline(app) == before
-            assert search_box(app).value == ""
+            assert not search_box(app).value
             assert search_box(app).has_class("hidden")
             assert isinstance(app.focused, BrowseTable)
 

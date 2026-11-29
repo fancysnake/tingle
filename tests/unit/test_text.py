@@ -19,7 +19,10 @@ def test_missing_bytes_stay_missing() -> None:
 
 
 def test_empty_file_is_readable_and_empty() -> None:
-    assert decode_text(b"") == ""
+    text = decode_text(b"")
+
+    assert text is not None
+    assert not text
 
 
 def test_a_nul_near_the_start_means_binary() -> None:

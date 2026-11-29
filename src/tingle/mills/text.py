@@ -17,7 +17,7 @@ from tingle.pacts.metrics import Checkpoint, sniffed_binary, uninterrupted
 
 #: What a metric is handed in place of a port's raw bytes: the same lookup,
 #: with the readability rule already applied to what comes back.
-TextReader: TypeAlias = Callable[[PurePath], "str | None"]
+TextReader: TypeAlias = Callable[[PurePath], str | None]
 
 
 def decode_text(data: bytes | None) -> str | None:
@@ -30,6 +30,10 @@ def decode_text(data: bytes | None) -> str | None:
     it is tingle's own: git diffs a latin-1 file, a metric cannot read one.
     That extra gate is the whole difference between this question and the
     adapter's, which is why only the sniff underneath it is shared.
+
+    Returns:
+        The decoded text. None when `data` is None, sniffs as binary or is
+        not valid UTF-8.
     """
     if data is None:
         return None
@@ -58,6 +62,10 @@ def text_reader(
     The checkpoint is called on every read, cached or not: a metric reading
     what an earlier one already decoded is still where a run spends its
     time.
+
+    Returns:
+        A function from a path to its decoded text, or to None for a file
+        that `decode_text` rejects.
     """
 
     @cache

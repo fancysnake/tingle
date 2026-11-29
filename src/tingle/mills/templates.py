@@ -60,6 +60,10 @@ def resolve(
     each other too; a cycle is reported rather than followed. `extra_bases`
     names templates nothing in the config mentions yet -- what `tingle add
     --base` is about to write.
+
+    Returns:
+        The effective table of each imported and local template, keyed by
+        dotted path or local id. None for a template that is broken.
     """
     tables = _local_tables(raw, errors)
     imported = _imported(
@@ -72,7 +76,12 @@ def resolve(
 
 
 def imported_paths(raw: Mapping[str, Any]) -> list[str]:
-    """List every dotted base a config reaches for, each one once."""
+    """List every dotted base a config reaches for, each one once.
+
+    Returns:
+        The sorted dotted `base` values of the config's metrics and local
+        templates.
+    """
     return _paths(raw, _local_tables(raw, []), extra_bases=())
 
 
@@ -92,6 +101,10 @@ def apply(
     `range` and `ranges` are one slot between them. A table naming either
     drops both from the base, or a base's `range` and an entry's `ranges`
     would arrive together and fail as if the reader had written both.
+
+    Returns:
+        A new table: the base's keys, then the table's own keys over them,
+        then each `extra_<key>` list appended to `<key>`.
     """
     result = (
         {} if base is None else {key: _copied(value) for key, value in base.items()}
@@ -132,6 +145,11 @@ def verify(
     merge. Annotations enforce nothing at runtime, so every field is
     checked, and params are copied -- `frozen` stops nobody rewriting the
     mapping the declaring package still holds a reference to.
+
+    Returns:
+        A copy of the template with read-only params. None when the object
+        is not a `MetricTemplate` or a field fails its check; `errors` then
+        says why.
     """
     label = f'template "{path}"'
     if obj.__class__ is not MetricTemplate:
@@ -160,6 +178,10 @@ def as_table(template: MetricTemplate) -> dict[str, Any]:
 
     The order is the one a hand-written metric has, because this is also
     what `tingle library --expand` prints for a reader to paste.
+
+    Returns:
+        The fields that are set, then `ranges` as a list, then the params
+        as top-level keys.
     """
     table: dict[str, Any] = {
         key: value
@@ -199,7 +221,12 @@ def _extend(
 def _local_tables(
     raw: Mapping[str, Any], errors: list[str]
 ) -> dict[str, Mapping[str, Any]]:
-    """Validate the shape of `[templates]` and key the entries by their id."""
+    """Validate the shape of `[templates]` and key the entries by their id.
+
+    Returns:
+        The entries that are tables and whose id has no ".", by id. Empty
+        when `[templates]` is not a table.
+    """
     listed = raw.get("templates", {})
     if not isinstance(listed, Mapping):
         errors.append("[templates] must be a table")
@@ -232,6 +259,10 @@ def _paths(
     Only the config's own `base` keys are followed. A packaged template
     carries no base of its own -- Python composes with `replace()` -- so
     one pass over what is written down reaches everything.
+
+    Returns:
+        The sorted `base` values that contain a ".", from the metrics, the
+        local templates and `extra_bases`.
     """
     metrics = raw.get("metrics", [])
     return sorted(
@@ -254,7 +285,12 @@ def _imported(
     metric_types: Mapping[str, MetricType],
     errors: list[str],
 ) -> dict[str, Mapping[str, Any] | None]:
-    """Load each dotted base, verifying it and flattening it to a table."""
+    """Load each dotted base, verifying it and flattening it to a table.
+
+    Returns:
+        The table of each path. None for a path that did not load or did
+        not verify.
+    """
     loaded: dict[str, Mapping[str, Any] | None] = {}
     for path in paths:
         try:
@@ -302,7 +338,12 @@ def _locals(
     metric_types: Mapping[str, MetricType],
     errors: list[str],
 ) -> dict[str, Mapping[str, Any] | None]:
-    """Resolve local templates, following bases between them without looping."""
+    """Resolve local templates, following bases between them without looping.
+
+    Returns:
+        The imported tables plus the merged table of each local template.
+        None for a local template that is in a cycle or has an error.
+    """
     state = _Resolution(
         tables=tables, errors=errors, metric_types=metric_types, resolved=dict(imported)
     )
@@ -344,6 +385,11 @@ def _base_of(
     load, a local one in a cycle -- was reported where it broke, so it is
     unusable without a word: saying it again for everything that named it
     buries it.
+
+    Returns:
+        The base's resolved table and True. `(None, True)` when the template
+        names no base. `(None, False)` when the base is not a string, is
+        unknown or did not resolve.
     """
     if (base := table.get("base")) is None:
         return None, True
@@ -444,5 +490,9 @@ def _copied(value: object) -> object:
 
 
 def _frozen_params(params: Mapping[str, Any]) -> Mapping[str, Any]:
-    """Copy params away from whoever declared them, then close the mapping."""
+    """Copy params away from whoever declared them, then close the mapping.
+
+    Returns:
+        A read-only mapping of the params, with each list value copied.
+    """
     return MappingProxyType({key: _copied(value) for key, value in params.items()})

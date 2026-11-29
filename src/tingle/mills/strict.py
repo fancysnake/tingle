@@ -36,6 +36,10 @@ def judged_at_base(
 
     A metric the base ignores, or one with no diff variant, never decided
     a check, so changing it weakens nothing.
+
+    Returns:
+        The base's metrics that are not in its `[check] ignore` and whose
+        type has a diff variant.
     """
     return tuple(
         spec
@@ -61,6 +65,11 @@ def loosenings(
     the template modules the branch changed: nothing older than the
     installed tree can be imported to measure them against, so a change is
     all that can be said of one.
+
+    Returns:
+        One loosening for each of: strict turned off, policy moved from any
+        to sum, a judged metric removed, ignored or scoring lower, and a
+        changed template module. Empty when `own` weakens nothing.
     """
     found: list[Loosening] = []
     if base.check.strict and not own.check.strict:
@@ -81,7 +90,11 @@ def loosenings(
 
 
 def module_loosenings(modules: Iterable[PurePath]) -> tuple[Loosening, ...]:
-    """Report each template module the branch changed."""
+    """Report each template module the branch changed.
+
+    Returns:
+        One "template module changed" loosening per path.
+    """
     return tuple(Loosening(str(path), "template module changed") for path in modules)
 
 
@@ -92,6 +105,10 @@ def changed_modules(
 
     The files are told from the paths alone, because a deleted module no
     longer imports to say where it was.
+
+    Returns:
+        The changed `.py` paths that end in a module or package of one of
+        the bases.
     """
     dotted = [tuple(base.split(".")[:-1]) for base in bases]
     return tuple(
@@ -106,6 +123,10 @@ def _reaches(modules: tuple[str, ...], path: PurePath) -> bool:
 
     Only the tail is compared, so `src/pack/rules.py` is `pack.rules`
     wherever the package root sits.
+
+    Returns:
+        True when the last parts of `path` equal a leading run of `modules`.
+        A package's `__init__.py` counts as the package.
     """
     # shortcut: a package mapped onto a directory of another name is missed,
     # ask the template loader first if one turns up
@@ -133,7 +154,14 @@ class StrictService:
         read_base: Callable[[PurePath], bytes | None],
         report: DiffReport,
     ) -> StrictVerdict:
-        """Judge the branch's config against the one it started from."""
+        """Judge the branch's config against the one it started from.
+
+        Returns:
+            An empty verdict when the base asks for no strict or nothing was
+            loosened. A skipped verdict when the base config is unusable and
+            no changed template module explains it. Otherwise the loosenings
+            and the non-config files the branch changed with them.
+        """
         try:
             at_base = self.configs.at_base(config, read_base)
         except BaseConfigError as exc:
@@ -179,7 +207,12 @@ class StrictService:
         )
 
     def _scores(self, base: Config, judged: tuple[MetricSpec, ...]) -> dict[str, int]:
-        """Measure the tree as it stands under the base's config."""
+        """Measure the tree as it stands under the base's config.
+
+        Returns:
+            The value of each judged metric that answered, by metric name.
+            Empty when nothing is judged.
+        """
         if not judged:
             return {}
         names = tuple(spec.name for spec in judged)
@@ -199,7 +232,12 @@ class StrictService:
         base_file: PurePath,
         modules: tuple[PurePath, ...],
     ) -> tuple[PurePath, ...]:
-        """Every file the branch changed that is not config."""
+        """Every file the branch changed that is not config.
+
+        Returns:
+            The changed paths, without the changed template modules and
+            without a config file whose change is config only.
+        """
         project = project_tree(self.project_files, config)
         files = {PurePath(config.source.name), base_file}
         return tuple(

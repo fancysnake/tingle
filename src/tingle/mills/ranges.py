@@ -24,7 +24,12 @@ if TYPE_CHECKING:
 def resolve(
     files: Iterable[PurePath], specs: Iterable[RangeSpec]
 ) -> tuple[PurePath, ...]:
-    """Return the union of files matched by any spec, deduped and sorted."""
+    """Return the union of files matched by any spec, deduped and sorted.
+
+    Returns:
+        The paths that at least one spec includes and does not exclude, in
+        sorted order.
+    """
     spec_list = list(specs)
     return tuple(
         sorted(
@@ -56,7 +61,12 @@ class ResolvedRanges:
     )
 
     def files(self, specs: Sequence[RangeSpec]) -> tuple[PurePath, ...]:
-        """Return the files these ranges come to, resolving them on first ask."""
+        """Return the files these ranges come to, resolving them on first ask.
+
+        Returns:
+            The sorted walked paths that the specs match. A second call with
+            the same range names gets the stored tuple.
+        """
         if (names := tuple(spec.name for spec in specs)) not in self._resolved:
             self._resolved[names] = resolve(self.walked, specs)
         return self._resolved[names]
@@ -73,7 +83,12 @@ def _matches(path: PurePath, spec: RangeSpec) -> bool:
 
 @cache
 def _pattern(glob: str) -> re.Pattern[str]:
-    """Compile one glob into an anchored regex over posix-style paths."""
+    """Compile one glob into an anchored regex over posix-style paths.
+
+    Returns:
+        A pattern that matches a whole path. `*` and `?` stay in one segment
+        and `**` spans any number of segments.
+    """
     segments = glob.split("/")
     pieces: list[str] = []
     for index, segment in enumerate(segments):

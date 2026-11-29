@@ -71,14 +71,22 @@ def _installed(
 
 @pytest.fixture
 def pack(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
-    """Write a throwaway template package and put it on the import path."""
+    """Write a throwaway template package and put it on the import path.
+
+    Yields:
+        The package's import name, `demo_pack`.
+    """
     monkeypatch.syspath_prepend(str(tmp_path))
     yield from _installed(tmp_path, "demo_pack", body=PACK, nested=NESTED)
 
 
 @pytest.fixture
 def broken_pack(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
-    """Write a template package whose templates do not verify."""
+    """Write a template package whose templates do not verify.
+
+    Yields:
+        The package's import name, `broken_templates`.
+    """
     monkeypatch.syspath_prepend(str(tmp_path))
     yield from _installed(tmp_path, "broken_templates", body=BROKEN_PACK)
 
@@ -88,6 +96,9 @@ def suppressions() -> str:
     """Every suppression the bundled templates count, as one Python source.
 
     Read from a `.txt` so the project does not measure its own test data.
+
+    Returns:
+        The text of `suppressions.py.txt`.
     """
     return (FIXTURES / "suppressions.py.txt").read_text()
 

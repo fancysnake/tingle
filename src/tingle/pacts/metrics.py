@@ -26,6 +26,9 @@ def sniffed_binary(data: bytes) -> bool:
 
     The window and the test are one fact, so they are stated together and
     read the same on both sides of `read()`.
+
+    Returns:
+        True when the first `BINARY_SNIFF_BYTES` bytes hold a NUL byte.
     """
     return b"\0" in data[:BINARY_SNIFF_BYTES]
 
@@ -182,7 +185,12 @@ class Occurrence:
     note: str | None = None
 
     def __str__(self) -> str:
-        """Render as path:line, path: note, or bare path."""
+        """Render as path:line, path: note, or bare path.
+
+        Returns:
+            `path:line` when the line is set, else `path: note` when the
+            note is set, else the path alone.
+        """
         if self.line is not None:
             return f"{self.path}:{self.line}"
         if self.note is not None:

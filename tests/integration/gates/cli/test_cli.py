@@ -322,6 +322,9 @@ def _drawn_values(built: MetricsApp) -> list[str]:
     The app starts the run rather than being handed one, so the table is
     read once the worker has finished and the message it posted has been
     taken off the loop -- not merely once the app is up.
+
+    Returns:
+        The cells of the third column, one per drawn row.
     """
 
     async def scenario() -> list[str]:

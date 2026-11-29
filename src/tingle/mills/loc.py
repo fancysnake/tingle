@@ -38,7 +38,11 @@ class ProjectLoc:
         self._lines: int | None = None
 
     def lines(self) -> int:
-        """Total lines of the loc range; counted on the first call only."""
+        """Total lines of the loc range; counted on the first call only.
+
+        Returns:
+            The number of lines in the readable files of the loc range.
+        """
         if self._lines is None:
             self._lines = self._count()
         return self._lines
@@ -48,13 +52,21 @@ class ProjectLoc:
 
         A project's default range is already its own statement of what it is
         made of, so it stands in when nothing names another.
+
+        Returns:
+            The range that `display.loc_range` names. The default range when
+            the config names none.
         """
         if (name := self._config.display.loc_range) is None:
             return self._config.default_range
         return self._config.ranges[name]
 
     def _count(self) -> int:
-        """Sum the lines of every readable file in the loc range."""
+        """Sum the lines of every readable file in the loc range.
+
+        Returns:
+            The line total. A file that the reader gives None for adds nothing.
+        """
         total = 0
         spec = self.range_spec()
         for path in self._ranges.files([spec]):

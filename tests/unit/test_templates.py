@@ -43,7 +43,11 @@ def _resolve(
 
 
 def _base(template: MetricTemplate | None) -> dict[str, Any] | None:
-    """Flatten a template into what `apply` merges: the table it stands for."""
+    """Flatten a template into what `apply` merges: the table it stands for.
+
+    Returns:
+        The template as a table, or None when there is no template.
+    """
     return None if template is None else as_table(template)
 
 

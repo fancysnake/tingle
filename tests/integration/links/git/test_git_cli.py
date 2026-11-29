@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-import subprocess
+# the adapter is held to what the git executable says
+import subprocess  # ruff: ignore[suspicious-subprocess-import]
 from pathlib import Path, PurePath
 
 import pytest
@@ -27,7 +28,11 @@ def _commit_all(repo: Path, message: str) -> None:
 
 
 def _branch_repo(tmp_path: Path, base_content: str) -> Path:
-    """Repo with main holding src/a.py = base_content, on branch `feature`."""
+    """Repo with main holding src/a.py = base_content, on branch `feature`.
+
+    Returns:
+        The repo root, checked out on `feature`.
+    """
     repo = _repo(tmp_path)
     (repo / "src").mkdir()
     (repo / "src" / "a.py").write_text(base_content)
@@ -218,7 +223,11 @@ def test_the_sniff_window_is_the_one_git_itself_uses(tmp_path: Path) -> None:
 
 
 def _git_counts_lines(repo: Path, name: str) -> int:
-    """Ask git how many lines it would report the file as adding."""
+    """Ask git how many lines it would report the file as adding.
+
+    Returns:
+        The added-line count from `git diff --numstat` against `/dev/null`.
+    """
     result = subprocess.run(
         ["git", "diff", "--no-index", "--no-ext-diff", "--numstat", "/dev/null", name],
         cwd=repo,
@@ -230,7 +239,11 @@ def _git_counts_lines(repo: Path, name: str) -> int:
 
 
 def _git_says_binary(repo: Path, name: str) -> bool:
-    """Ask git whether it would diff this file as text."""
+    """Ask git whether it would diff this file as text.
+
+    Returns:
+        True when git's diff against `/dev/null` says `Binary files`.
+    """
     result = subprocess.run(
         ["git", "diff", "--no-index", "--no-ext-diff", "/dev/null", name],
         cwd=repo,

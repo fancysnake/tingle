@@ -31,6 +31,10 @@ def file_count(ctx: MetricContext) -> MetricResult:
     which files are oversized, but by how much. Without it no file is
     opened at all, which is what keeps a plain `file_count` free of the
     unreadable-file warnings a read would produce.
+
+    Returns:
+        The number of selected files, with one occurrence per file. With `over_lines`,
+        the number of files over the gate, with the line count of each one as details.
     """
     if (gate := _gate(ctx.params)) is None:
         return MetricResult(
@@ -50,7 +54,12 @@ def file_count(ctx: MetricContext) -> MetricResult:
 
 
 def line_count(ctx: MetricContext) -> MetricResult:
-    """Sum the line counts of every readable file."""
+    """Sum the line counts of every readable file.
+
+    Returns:
+        The total line count, with the line count of each file as details and a warning
+        for each file that cannot be read.
+    """
     total = 0
     details: dict[str, int] = {}
     warnings: list[str] = []
@@ -69,6 +78,11 @@ def file_count_diff(ctx: DiffMetricContext) -> DiffResult:
     refactored back under it is debt paid off. Deletion and creation fall
     out of the same comparison -- a deleted file has no current side and so
     is never over the gate, a created file has no base side.
+
+    Returns:
+        A diff whose added occurrences are the created files and whose removed
+        occurrences are the deleted files. With `over_lines`, they are the files that
+        went over the gate and the files that came back under it.
     """
     if (gate := _gate(ctx.params)) is not None:
         return _crossings(ctx, gate=gate)
@@ -93,7 +107,12 @@ def file_count_diff(ctx: DiffMetricContext) -> DiffResult:
 
 
 def _crossings(ctx: DiffMetricContext, *, gate: int) -> DiffResult:
-    """Count the files the branch pushed over the gate, and pulled back under."""
+    """Count the files the branch pushed over the gate, and pulled back under.
+
+    Returns:
+        A diff whose added occurrences are the files over the gate only now, and whose
+        removed occurrences are the files over it only at the base.
+    """
 
     def per_file(file: FileDiff) -> FileFindings:
         now = _side_lines(ctx.read, file.path)
@@ -110,7 +129,12 @@ def _crossings(ctx: DiffMetricContext, *, gate: int) -> DiffResult:
 
 
 def _side_lines(reader: Callable[[PurePath], str | None], path: PurePath) -> int | None:
-    """Line count of one side, or None when the file is not there to read."""
+    """Line count of one side, or None when the file is not there to read.
+
+    Returns:
+        The number of lines in the text that `reader` gives for `path`, or None when it
+        gives no text.
+    """
     if (text := reader(path)) is None:
         return None
     return _line_count(text)
@@ -121,13 +145,22 @@ def _line_count(text: str) -> int:
 
 
 def _gate(params: Mapping[str, Any]) -> int | None:
-    """Return the `over_lines` gate, or None when the metric sets none."""
+    """Return the `over_lines` gate, or None when the metric sets none.
+
+    Returns:
+        The `over_lines` param when it is an int, otherwise None.
+    """
     gate = params.get(OVER_LINES_PARAM)
     return gate if isinstance(gate, int) else None
 
 
 def validate_count_params(params: Mapping[str, Any]) -> list[str]:
-    """Check that `over_lines`, when given, is a positive integer."""
+    """Check that `over_lines`, when given, is a positive integer.
+
+    Returns:
+        One message when `over_lines` is given and is not a positive integer; otherwise
+        empty.
+    """
     if (gate := params.get(OVER_LINES_PARAM)) is None:
         return []
     if isinstance(gate, bool) or not isinstance(gate, int) or gate <= 0:
@@ -136,7 +169,12 @@ def validate_count_params(params: Mapping[str, Any]) -> list[str]:
 
 
 def line_count_diff(ctx: DiffMetricContext) -> DiffResult:
-    """Lines added by the branch vs lines removed."""
+    """Lines added by the branch vs lines removed.
+
+    Returns:
+        A diff that counts the added and the removed lines of every file, with the net
+        of each file that has one as details.
+    """
     added = 0
     removed = 0
     details: dict[str, int] = {}

@@ -6,9 +6,7 @@ import json
 import os
 from typing import TYPE_CHECKING, Any, TypeVar
 
-# cobertura output is built here and written out; nothing parses foreign XML
-from xml.etree import ElementTree as ET
-
+from lxml import etree
 from rich.table import Table
 from rich.text import Text
 
@@ -35,6 +33,10 @@ def _section_heading(
 
     The sole ungrouped section, when no named group exists, keeps today's
     heading-free output and returns None.
+
+    Returns:
+        The heading with the group's name and summed stat, or None for the sole unnamed
+        section.
     """
     if section.name is None and not has_named:
         return None
@@ -43,7 +45,11 @@ def _section_heading(
 
 
 def description_line(outcome: _Outcome) -> Text | None:
-    """Return the metric's own words about what it measures, if it has any."""
+    """Return the metric's own words about what it measures, if it has any.
+
+    Returns:
+        The description, indented and dimmed, or None when the metric has none.
+    """
     if (description := outcome.spec.description) is None:
         return None
     return Text(f"  {description}", style="dim italic")
@@ -56,6 +62,9 @@ def report_table(report: RunReport) -> Table:
     rows, indented under it, with the group's summed value on the heading
     line. No separate Group column, so a heading is never mistaken for a
     nameless metric that somehow carries a value.
+
+    Returns:
+        A table with one row per metric and, when grouped, one heading row per group.
     """
     sections = report.sections
     grouped = _grouped(sections)
@@ -104,12 +113,20 @@ def report_table(report: RunReport) -> Table:
 
 
 def _grouped(sections: Sequence[ReportSection[_Outcome]]) -> bool:
-    """Whether any section has a name, and so whether headings are drawn."""
+    """Whether any section has a name, and so whether headings are drawn.
+
+    Returns:
+        True when at least one section is named.
+    """
     return any(section.name is not None for section in sections)
 
 
 def _metric_label(name: str, *, grouped: bool) -> str:
-    """Indent a metric name under its group heading, when there are groups."""
+    """Indent a metric name under its group heading, when there are groups.
+
+    Returns:
+        The name behind a two-space indent when grouped, else the name unchanged.
+    """
     return f"  {name}" if grouped else name
 
 
@@ -118,6 +135,9 @@ def _value_width(numbers: Sequence[int]) -> int:
 
     Only the numbers that will actually show are passed in; errored metrics
     render no number and so are left out.
+
+    Returns:
+        The character count of the longest number, or 1 when there are no numbers.
     """
     return max((len(str(number)) for number in numbers), default=1)
 
@@ -132,6 +152,10 @@ def diff_table(report: DiffReport) -> Table:
     Grouped, it reads as an outline like `report_table`: the group name heads
     its indented metric rows, carrying the group's net beside its standing
     total. No separate Group column.
+
+    Returns:
+        A table with the added, removed, net and total cells of each metric and, when
+        grouped, one heading row per group.
     """
     sections = report.sections
     grouped = _grouped(sections)
@@ -179,7 +203,12 @@ def diff_table(report: DiffReport) -> Table:
 
 
 def _diff_cells(outcome: DiffOutcome, width: int) -> tuple[str, str, str, str]:
-    """Render the added/removed/net/total cells of one diff row."""
+    """Render the added/removed/net/total cells of one diff row.
+
+    Returns:
+        The four cells in column order. An errored metric shows only the error mark, in
+        the net cell.
+    """
     if outcome.result is None:
         return ("", "", f"[red]{ERROR_STAT}[/]", "")
     return (
@@ -191,7 +220,11 @@ def _diff_cells(outcome: DiffOutcome, width: int) -> tuple[str, str, str, str]:
 
 
 def _error_lines(outcome: MetricOutcome | DiffOutcome) -> list[Text]:
-    """Render an errored outcome: a red heading and a blank spacer."""
+    """Render an errored outcome: a red heading and a blank spacer.
+
+    Returns:
+        The line that names the metric beside the error mark, then an empty line.
+    """
     return [
         Text(
             f"{outcome.spec.name} ({outcome.spec.type}): {ERROR_STAT}", style="bold red"
@@ -201,7 +234,12 @@ def _error_lines(outcome: MetricOutcome | DiffOutcome) -> list[Text]:
 
 
 def run_listing(report: RunReport) -> list[Text]:
-    """Full report: every metric with its located occurrences."""
+    """Full report: every metric with its located occurrences.
+
+    Returns:
+        For each metric: a heading with its stat, its description if any, its
+        occurrences and an empty line.
+    """
     lines: list[Text] = []
     sections = report.sections
     has_named = _grouped(sections)
@@ -224,14 +262,23 @@ def run_listing(report: RunReport) -> list[Text]:
 
 
 def occurrence_lines(result: MetricResult) -> list[Text]:
-    """Indented occurrence lines of one metric result."""
+    """Indented occurrence lines of one metric result.
+
+    Returns:
+        One line per occurrence, or one dim placeholder line when there are none.
+    """
     if not result.occurrences:
         return [Text("  (no located occurrences)", style="dim")]
     return [Text(f"  {occurrence}") for occurrence in result.occurrences]
 
 
 def diff_occurrence_lines(result: DiffResult) -> list[Text]:
-    """Signed, colored occurrence lines of one diff result."""
+    """Signed, colored occurrence lines of one diff result.
+
+    Returns:
+        The added occurrences in red behind `+`, then the removed ones in green behind
+        `-`; one dim placeholder line when there are neither.
+    """
     if not result.added_occurrences and not result.removed_occurrences:
         return [Text("  (no located changes)", style="dim")]
     return [
@@ -247,7 +294,12 @@ def diff_occurrence_lines(result: DiffResult) -> list[Text]:
 
 
 def diff_listing(report: DiffReport) -> list[Text]:
-    """Full diff report: added/removed occurrences per metric."""
+    """Full diff report: added/removed occurrences per metric.
+
+    Returns:
+        For each metric: a heading with its impact, its description if any, its signed
+        occurrences and an empty line.
+    """
     lines: list[Text] = []
     sections = report.sections
     has_named = _grouped(sections)
@@ -283,6 +335,9 @@ def check_listing(verdict: CheckVerdict) -> list[Text]:
 
     Nothing else: no removed occurrences, no unchanged metrics, no
     summary table. What a CI log should show is the debt to answer for.
+
+    Returns:
+        The lines of each worsened metric, then the lines about a loosened config.
     """
     lines: list[Text] = []
     for outcome in verdict.worsened:
@@ -305,7 +360,12 @@ def check_listing(verdict: CheckVerdict) -> list[Text]:
 
 
 def _strict_lines(strict: StrictVerdict) -> list[Text]:
-    """Name the loosening and what rode along, when the two share a branch."""
+    """Name the loosening and what rode along, when the two share a branch.
+
+    Returns:
+        The skip notice if there is one; on a failure also each loosening and each file
+        changed alongside it.
+    """
     lines = [Text(strict.skipped, style="yellow")] if strict.skipped else []
     if not strict.failed:
         return lines
@@ -325,6 +385,10 @@ def check_success(verdict: CheckVerdict, base: str) -> Text:
     The mirror of `check_reason`, which explains the failing side. A passing
     check printed nothing at all before, which is indistinguishable from
     tingle not having run.
+
+    Returns:
+        One green line with the count of judged metrics, and with the debt paid off when
+        the net total is negative.
     """
     metrics = "metric" if verdict.judged == 1 else "metrics"
     against = f"{verdict.judged} {metrics} against {base}"
@@ -335,7 +399,12 @@ def check_success(verdict: CheckVerdict, base: str) -> Text:
 
 
 def check_reason(verdict: CheckVerdict) -> str:
-    """One line saying what failed the branch, and by how much."""
+    """One line saying what failed the branch, and by how much.
+
+    Returns:
+        `check failed:` followed by the policy reason, the strict reason, or both joined
+        by `; `.
+    """
     reasons = []
     if verdict.over_policy:
         reasons.append(_policy_reason(verdict))
@@ -370,6 +439,9 @@ def check_markdown(report: DiffReport, verdict: CheckVerdict) -> str:
     the branch paid off too; the additions list only the worsened metrics,
     as `check_listing` does. The files changed alongside a loosening and the
     additions are cut to keep the comment within `COMMENT_ROOM`.
+
+    Returns:
+        The comment body as markdown, ending in a newline.
     """
     summary = (
         f"❌ {check_reason(verdict)}"
@@ -413,7 +485,11 @@ def check_markdown(report: DiffReport, verdict: CheckVerdict) -> str:
 
 
 def _size(lines: list[str]) -> int:
-    """Characters the lines take once each ends in a newline."""
+    """Characters the lines take once each ends in a newline.
+
+    Returns:
+        The sum of each line's length plus one.
+    """
     return sum(len(line) + 1 for line in lines)
 
 
@@ -422,6 +498,10 @@ def _fitted(items: list[str], room: int) -> list[str]:
 
     With no room even for the count, nothing is kept: the headers around
     the list already carry its size.
+
+    Returns:
+        `items` unchanged when they fit; else the leading items and a final `…and N
+        more` line, or an empty list.
     """
     if _size(items) <= room:
         return items
@@ -446,7 +526,11 @@ def _strict_markdown(strict: StrictVerdict, alongside: list[str]) -> list[str]:
 
 
 def _markdown_row(outcome: DiffOutcome) -> str | None:
-    """One table row, or None for a metric the branch left alone."""
+    """One table row, or None for a metric the branch left alone.
+
+    Returns:
+        The markdown row. An errored metric shows `error` in the net cell.
+    """
     name = outcome.spec.name
     if (result := outcome.result) is None:
         return f"| {name} | | | error | |"
@@ -474,6 +558,9 @@ def check_annotations(
     An error when the policy failed the branch, a warning when it let the branch
     pass. Occurrence paths are relative to the config root and annotations
     to the workspace, so each path is rebased onto `cwd`.
+
+    Returns:
+        The `::error` or `::warning` commands, then the commands for the strict verdict.
     """
     level = "error" if verdict.over_policy else "warning"
     lines: list[str] = []
@@ -495,7 +582,11 @@ def check_annotations(
 
 
 def _strict_annotations(strict: StrictVerdict) -> list[str]:
-    """Annotate the run itself: loosening sits on no line a metric found."""
+    """Annotate the run itself: loosening sits on no line a metric found.
+
+    Returns:
+        One warning when strict was skipped, one error when it failed, else nothing.
+    """
     title = _command_property("tingle: strict")
     if strict.skipped:
         return [f"::warning title={title}::{_command_data(strict.skipped)}"]
@@ -506,37 +597,66 @@ def _strict_annotations(strict: StrictVerdict) -> list[str]:
 
 
 def _command_data(text: str) -> str:
-    """Escape a workflow command's message, so a newline cannot end it early."""
+    """Escape a workflow command's message, so a newline cannot end it early.
+
+    Returns:
+        The text with `%`, carriage return and newline percent-encoded.
+    """
     return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 
 
 def _command_property(text: str) -> str:
-    """Escape a workflow command property, where `:` and `,` are delimiters."""
+    """Escape a workflow command property, where `:` and `,` are delimiters.
+
+    Returns:
+        The text escaped as message data, with `:` and `,` percent-encoded as well.
+    """
     return _command_data(text).replace(":", "%3A").replace(",", "%2C")
 
 
 def stat_json(report: RunReport) -> str:
-    """Machine-readable run summary: values only, as the stat table."""
+    """Machine-readable run summary: values only, as the stat table.
+
+    Returns:
+        A JSON document with one entry per metric, without occurrences and details.
+    """
     return _run_json(report, detailed=False)
 
 
 def run_json(report: RunReport) -> str:
-    """Machine-readable full run, occurrences and details included."""
+    """Machine-readable full run, occurrences and details included.
+
+    Returns:
+        A JSON document with one entry per metric, with occurrences and details.
+    """
     return _run_json(report, detailed=True)
 
 
 def stat_diff_json(report: DiffReport) -> str:
-    """Machine-readable branch diff summary: values only."""
+    """Machine-readable branch diff summary: values only.
+
+    Returns:
+        A JSON document with the added, removed, net and total values of each metric.
+    """
     return json.dumps(_diff_payload(report, detailed=False), indent=2)
 
 
 def diff_json(report: DiffReport) -> str:
-    """Machine-readable branch diff, occurrences and details included."""
+    """Machine-readable branch diff, occurrences and details included.
+
+    Returns:
+        A JSON document with the values, occurrences and details of each metric.
+    """
     return json.dumps(_diff_payload(report, detailed=True), indent=2)
 
 
 def check_json(report: DiffReport, verdict: CheckVerdict) -> str:
-    """Render the full branch diff, plus the verdict `check` reached on it."""
+    """Render the full branch diff, plus the verdict `check` reached on it.
+
+    Returns:
+        The diff JSON with a `check` object: policy, failed, net total, judged count,
+        worsened names and the strict verdict.
+    """
     payload = _diff_payload(report, detailed=True)
     payload["check"] = {
         "policy": verdict.policy.value,
@@ -640,9 +760,12 @@ def cobertura(report: RunReport) -> tuple[str, list[str]]:
 
     Consumers (GitLab MR widgets, Jenkins, diff-cover) then annotate the
     occurrence lines as "uncovered", i.e. carrying debt.
+
+    Returns:
+        The XML document, and the names of the metrics left out.
     """
     excluded: list[str] = []
-    packages = ET.Element("packages")
+    packages = etree.Element("packages")
     total_lines = 0
     for outcome in report.outcomes:
         if outcome.result is None:
@@ -655,7 +778,7 @@ def cobertura(report: RunReport) -> tuple[str, list[str]]:
             continue
         total_lines += _cobertura_package(packages, outcome.spec.name, located=located)
 
-    root = ET.Element(
+    root = etree.Element(
         "coverage",
         {
             "version": "tingle",
@@ -665,31 +788,32 @@ def cobertura(report: RunReport) -> tuple[str, list[str]]:
             "line-rate": "0",
         },
     )
-    sources = ET.SubElement(root, "sources")
-    ET.SubElement(sources, "source").text = str(report.root)
+    sources = etree.SubElement(root, "sources")
+    etree.SubElement(sources, "source").text = str(report.root)
     root.append(packages)
-    xml = ET.tostring(root, encoding="unicode", xml_declaration=True)
-    return xml, excluded
+    # lxml writes a declaration only into bytes
+    xml = etree.tostring(root, encoding="utf-8", xml_declaration=True)
+    return xml.decode(), excluded
 
 
 def _cobertura_package(
-    packages: ET.Element, name: str, *, located: list[Occurrence]
+    packages: etree._Element, name: str, *, located: list[Occurrence]
 ) -> int:
-    package = ET.SubElement(packages, "package", {"name": name, "line-rate": "0"})
-    classes = ET.SubElement(package, "classes")
+    package = etree.SubElement(packages, "package", {"name": name, "line-rate": "0"})
+    classes = etree.SubElement(package, "classes")
     by_file: dict[str, set[int]] = {}
     for occurrence in located:
         if occurrence.line is not None:
             by_file.setdefault(occurrence.path, set()).add(occurrence.line)
     total = 0
     for path in sorted(by_file):
-        cls = ET.SubElement(
+        cls = etree.SubElement(
             classes, "class", {"name": path, "filename": path, "line-rate": "0"}
         )
-        ET.SubElement(cls, "methods")
-        lines = ET.SubElement(cls, "lines")
+        etree.SubElement(cls, "methods")
+        lines = etree.SubElement(cls, "lines")
         for line in sorted(by_file[path]):
-            ET.SubElement(lines, "line", {"number": str(line), "hits": "0"})
+            etree.SubElement(lines, "line", {"number": str(line), "hits": "0"})
         total += len(by_file[path])
     return total
 
@@ -727,6 +851,10 @@ def template_toml(entry: LibraryEntry) -> str:
     The entry is what a reader pastes in place of `base` to stop following
     the template -- so a mixin, which is not a whole metric, says what is
     still missing rather than being printed as if it were ready to use.
+
+    Returns:
+        The template's path as a comment, a comment on the keys a mixin lacks, then the
+        entry's TOML.
     """
     missing = [key for key in ("name", "type") if key not in entry.table]
     notes = [f"# {entry.path}"]

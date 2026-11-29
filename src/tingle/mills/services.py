@@ -56,7 +56,12 @@ class ConfigService:
     project_files: ProjectFilesFactory
 
     def load(self, cwd: Path, override: Path | None = None) -> Config:
-        """Discover, parse, and validate the configuration."""
+        """Discover, parse, and validate the configuration.
+
+        Returns:
+            The validated config of the file found from `cwd`, or of
+            `override` when given.
+        """
         source, raw = self.store.load_raw(cwd, override)
         resolved = source.resolve()
         errors: list[str] = []
@@ -74,6 +79,15 @@ class ConfigService:
         tree as it stands: nothing else is installed. A base that no longer
         validates raises BaseConfigError for the caller to report, because
         the branch cannot repair it.
+
+        Returns:
+            The base config, its file name and the project files among its
+            template modules. None when the base did not ask for strict.
+
+        Raises:
+            BaseConfigError: When the base config cannot be parsed or does
+                not validate, or when the base has no config and the branch
+                asks for strict.
         """
         try:
             found = self.store.load_at(read, config.source.name)
@@ -113,12 +127,21 @@ class ConfigService:
         """List the project's own files among the modules of a config's templates.
 
         Only the module itself: what it imports in turn is not followed.
+
+        Returns:
+            The file of each imported template module that lies in the
+            project. A module outside the project is left out.
         """
         files = (self.templates.module_file(path, root) for path in imported_paths(raw))
         return tuple(file for file in files if file is not None)
 
     def load_raw(self, cwd: Path) -> dict[str, Any]:
-        """Raw config data for editing flows; empty when none exists yet."""
+        """Raw config data for editing flows; empty when none exists yet.
+
+        Returns:
+            The parsed tables of the config found from `cwd`. An empty dict
+            when no config exists.
+        """
         try:
             return self.store.load_raw(cwd)[1]
         except ConfigNotFoundError:
@@ -130,6 +153,14 @@ class ConfigService:
         The draft is validated against the merged existing config before
         anything is written, base and all -- so a template that does not
         exist is caught here rather than on the next run.
+
+        Returns:
+            The path of the config file written and the name of the new
+            metric.
+
+        Raises:
+            ConfigError: When the templates of the config, or the base of
+                the draft, do not load.
         """
         raw = self.load_raw(cwd)
         errors: list[str] = []
@@ -149,6 +180,10 @@ class ConfigService:
         A pack is somebody else's code: one template that does not verify
         is worth saying out loud, but it is not a reason to answer "what
         is in this pack?" with nothing.
+
+        Returns:
+            The library with one entry per template that verifies, and one
+            problem line per template that does not.
         """
         problems: list[str] = []
         entries: list[LibraryEntry] = []
@@ -186,13 +221,20 @@ class ConfigService:
 
         It starts on the templates of the tools the project configures,
         or on the generic examples when it configures none tingle knows.
+
+        Returns:
+            The path of the config file created.
         """
         if not (bases := starter_bases(self.project_files(cwd))):
             return self.store.write_examples(cwd)
         return self.store.write_starter(cwd, bases)
 
     def list_metric_types(self) -> tuple[MetricType, ...]:
-        """Every metric type a config may name, in name order."""
+        """Every metric type a config may name, in name order.
+
+        Returns:
+            The registered metric types, sorted by name.
+        """
         return tuple(sorted(self.metric_types.values(), key=lambda t: t.name))
 
 
@@ -213,7 +255,11 @@ class MetricsService:
         progress: ProgressSink = unwatched,
         checkpoint: Checkpoint = uninterrupted,
     ) -> RunReport:
-        """Measure every selected metric over the whole project."""
+        """Measure every selected metric over the whole project.
+
+        Returns:
+            The report of the selected metrics, measured on the working tree.
+        """
         return run(
             narrowed(config, selection),
             project_tree(self.project_files, config),
@@ -231,7 +277,12 @@ class MetricsService:
         progress: ProgressSink = unwatched,
         checkpoint: Checkpoint = uninterrupted,
     ) -> DiffReport:
-        """Measure the branch's impact on every selected metric."""
+        """Measure the branch's impact on every selected metric.
+
+        Returns:
+            The report that compares the working tree with `base`, or with
+            the config's `diff_base` when `base` is empty.
+        """
         runner = self._runner(
             narrowed(config, selection), self.diff_source(config.root)
         )
@@ -254,6 +305,10 @@ class MetricsService:
 
         One source serves both, because it reads the base only once it has
         diffed.
+
+        Returns:
+            The diff report, and the verdict on it with the strict verdict
+            filled in.
         """
         source = self.diff_source(config.root)
         report = self._runner(config, source).run(_base_of(config, base))
