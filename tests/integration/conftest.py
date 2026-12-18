@@ -103,6 +103,18 @@ def suppressions() -> str:
     return (FIXTURES / "suppressions.py.txt").read_text()
 
 
+@pytest.fixture
+def test_smells() -> str:
+    """Every test smell the bundled templates count, as one test module.
+
+    Read from a `.txt` so the project does not measure its own test data.
+
+    Returns:
+        The text of `test_smells.py.txt`.
+    """
+    return (FIXTURES / "test_smells.py.txt").read_text()
+
+
 @pytest.fixture(autouse=True)
 def isolated_git(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Keep git off the developer's own config and out of enclosing repos."""

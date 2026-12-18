@@ -1,0 +1,68 @@
+import asyncio
+import time
+from datetime import date, datetime
+from time import sleep
+from unittest.mock import AsyncMock, MagicMock, Mock, NonCallableMagicMock, PropertyMock
+
+import pytest
+from pytest import raises
+
+STARTED = datetime.now()
+TODAY = date.today()
+
+
+def now():
+    return time.time()
+
+
+def stamp(at=datetime.utcnow()):
+    return at
+
+
+def test_mocks():
+    bare = Mock()
+    magic = MagicMock(name="magic")
+    coroutine = AsyncMock()
+    inert = NonCallableMagicMock()
+    specced = Mock(spec=dict)
+    sealed = MagicMock(spec_set=dict)
+    attribute = PropertyMock()
+    assert bare.run() == bare.run.return_value
+    assert bare.run.return_value is bare.run()
+    assert magic.run() is magic.run.return_value
+    assert specced.get.return_value.called is False
+    assert coroutine.await_count == 0
+
+
+def test_raises():
+    with pytest.raises(ValueError):
+        int("x")
+    with raises(ValueError):
+        int("x")
+    with pytest.raises(ValueError, match="invalid literal"):
+        int("x")
+    with self.assertRaises(ValueError):
+        int("x")
+
+
+async def test_waits():
+    time.sleep(1)
+    sleep(0.1)
+    await asyncio.sleep(2)
+    await asyncio.sleep(0)
+    mock_sleep(1)
+    read = datetime.now()
+
+
+def test_loops():
+    for item in items:
+        value = item
+
+        if value:
+            assert value
+    while queue:
+        assert queue.pop()
+    for item in items:
+        collected.append(item)
+    assert collected
+    assert all(item for item in items)

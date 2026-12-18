@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   pull request added debt on, and keeps one comment on the pull request
   holding the per-metric delta, edited on each push. It edits only a comment
   the user or App behind its token wrote.
+- Templates for test smells that leave a test green on broken code or
+  flaky on correct code: `unittest_mock.unspecced_mocks`,
+  `unittest_mock.own_return_value`, `pytest.raises_without_match`,
+  `pytest.loop_asserts`, `python.sleep_calls` and
+  `python.import_time_clock`.
 - Templates for `# pyright: ignore` (pyright and basedpyright),
   `# ty: ignore`, bandit's `# nosec` and `@deprecated` decorators:
   `pyright.ignore_comment`, `ty.ignore_comment`, `bandit.nosec_comment` and

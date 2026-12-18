@@ -4,7 +4,15 @@ from __future__ import annotations
 
 from tingle.pacts.config import MetricTemplate
 
-__all__ = ["any_used", "cast_used", "deprecated_marks", "long_files", "todo_comments"]
+__all__ = [
+    "any_used",
+    "cast_used",
+    "deprecated_marks",
+    "import_time_clock",
+    "long_files",
+    "sleep_calls",
+    "todo_comments",
+]
 
 any_used = MetricTemplate(
     type="symbol_uses",
@@ -46,4 +54,26 @@ deprecated_marks = MetricTemplate(
     group="architecture",
     description="`@deprecated` decorators: code marked for removal, not removed.",
     params={"pattern": r"^\s*@(?:\w+\.)*deprecated\b", "flags": ["MULTILINE"]},
+)
+
+sleep_calls = MetricTemplate(
+    type="regex_count",
+    name="sleep-calls",
+    group="testing",
+    description="`sleep` calls: a test that waits is slow, and flakes under load.",
+    # `sleep(0)` yields to the event loop and waits for nothing
+    params={"pattern": r"\bsleep\(", "ignore_lines": [r"\bsleep\(0\)"]},
+)
+
+import_time_clock = MetricTemplate(
+    type="regex_count",
+    name="import-time-clock",
+    group="testing",
+    description="Clock reads at import: the value is as old as the process.",
+    params={
+        # an unindented line runs at import, default arguments included;
+        # the lookbehind keeps out a function that is itself named `now`
+        "pattern": r"^\w.*(?<!def )\b(?:now|today|utcnow|time\.time)\(",
+        "flags": ["MULTILINE"],
+    },
 )

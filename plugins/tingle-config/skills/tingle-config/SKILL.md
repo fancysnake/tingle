@@ -99,6 +99,12 @@ templates' own default range is the shorter config and counts the same
 markers. A template used with a narrowed range usually gets a `name` in the
 group's style (`type-any`, `mock-ANY`, `pylint-disables`).
 
+The test-smell templates are the exception: `python.sleep_calls`,
+`pytest.raises_without_match`, `pytest.loop_asserts` and the two
+`unittest_mock` ones about `spec` and `return_value` count a smell only in
+test code, so they always take the tests range. A `sleep` in the source
+range is not debt.
+
 ### Everything else — state the metric yourself
 
 `regex_count`, `regex_spread`, `file_count` and `line_count` read any text

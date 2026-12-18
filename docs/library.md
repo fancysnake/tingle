@@ -198,9 +198,13 @@ tingle library tingle.builtins --expand
 | `mypy` | `# type: ignore`, overrides, disabled codes, `disallow_*` holes |
 | `pylint` | `# pylint:` comments, rcfile and pyproject disables |
 | `pyright` | `# pyright: ignore` comments (pyright and basedpyright) |
-| `pytest` | `skip` and `xfail` marks |
-| `python` | `typing.Any`, `typing.cast`, `TODO`/`FIXME`, `@deprecated`, long files |
+| `pytest` | `skip` and `xfail` marks, `raises` without `match`, an `assert` in a loop |
+| `python` | `typing.Any`, `typing.cast`, `TODO`/`FIXME`, `@deprecated`, long files, `sleep` calls, clock reads at import |
 | `ruff` | `# noqa`, `# ruff: ignore`/`disable`, file exemptions, ignores |
 | `taplo` | `# taplo:` comments |
 | `ty` | `# ty: ignore` comments |
-| `unittest_mock` | `ANY` placeholders, `patch` uses |
+| `unittest_mock` | `ANY` placeholders, `patch` uses, mocks without `spec`, results compared with a mock's own `return_value` |
+
+The test-smell templates (`sleep` calls, `raises` without `match`, an
+`assert` in a loop, and the two `unittest_mock` ones) count a smell only in
+test code. Give them a range that holds only the tests.
