@@ -59,6 +59,10 @@ def test_a_positional_argument_at_the_position_passes_the_keyword(
     assert _run(code, MOCKS).value == expected
 
 
+def test_a_call_of_a_call_result_is_no_call_to_the_callee() -> None:
+    assert _run("raises(ValueError)()\n", RAISES).value == 1
+
+
 def test_without_a_position_a_positional_argument_does_not_pass_the_keyword() -> None:
     assert _run("raises(ValueError)\n", RAISES).value == 1
 
