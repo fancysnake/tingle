@@ -83,7 +83,8 @@ import_time_clock = MetricTemplate(
         "ignore_lines": [
             rf"\blambda\b(?:(?!{_CLOCK})[^:])*:.*{_CLOCK}",
             # a one-line def: the clock read after the closing parenthesis
-            # is its body, so it waits for a call
+            # is its body, so it waits for a call. A colon inside the return
+            # type (a dict literal) ends the scan early: an undercount.
             rf"\bdef\b[^(]*\((?:(?!{_CLOCK}).)*\)\s*(?:->(?:(?!{_CLOCK})[^:])*)?:.*{_CLOCK}",
         ],
     },
