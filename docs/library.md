@@ -205,6 +205,7 @@ tingle library tingle.builtins --expand
 | `ty` | `# ty: ignore` comments |
 | `unittest_mock` | `ANY` placeholders, `patch` uses, mocks without `spec`, results compared with a mock's own `return_value` |
 
-The test-smell templates (`sleep` calls, `raises` without `match`, an
-`assert` in a loop, and the two `unittest_mock` ones) count a smell only in
-test code. Give them a range that holds only the tests.
+The test-smell templates (`sleep` calls, clock reads at import, `raises`
+without `match`, an `assert` in a loop, and the two `unittest_mock` ones)
+count a smell only in test code. Give them a range that holds only the
+tests.

@@ -9,6 +9,8 @@ from pytest import raises
 
 STARTED = datetime.now()
 TODAY = date.today()
+CLOCK = lambda: datetime.now()
+STAMP = lambda at=datetime.now(): at
 
 
 def now():
@@ -27,9 +29,15 @@ def test_mocks():
     specced = Mock(spec=dict)
     sealed = MagicMock(spec_set=dict)
     attribute = PropertyMock()
+    positional = Mock(dict)
+    hidden = Mock(spec=dict); exposed = Mock()
+    wrapped = MagicMock(
+        spec_set=dict,
+    )
     assert bare.run() == bare.run.return_value
     assert bare.run.return_value is bare.run()
     assert magic.run() is magic.run.return_value
+    assert magic.run() is not magic.run.return_value
     assert specced.get.return_value.called is False
     assert coroutine.await_count == 0
 
@@ -41,6 +49,17 @@ def test_raises():
         int("x")
     with pytest.raises(ValueError, match="invalid literal"):
         int("x")
+    with pytest.raises(
+        ValueError,
+        match="invalid literal",
+    ):
+        int("x")
+    with pytest.raises(TypeError, match="unsupported"), raises(ValueError):
+        int("x")
+    with raises(
+        KeyError, match="'k'"
+    ):
+        {}["k"]
     with self.assertRaises(ValueError):
         int("x")
 
@@ -50,6 +69,7 @@ async def test_waits():
     sleep(0.1)
     await asyncio.sleep(2)
     await asyncio.sleep(0)
+    await asyncio.sleep(0.0)
     mock_sleep(1)
     read = datetime.now()
 

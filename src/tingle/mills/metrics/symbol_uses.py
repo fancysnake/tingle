@@ -11,10 +11,7 @@ import ast
 from typing import TYPE_CHECKING, Any
 
 from tingle.mills.metrics.assemble import (
-    FileFindings,
-    accumulate_diff,
-    compile_ignores,
-    excusing,
+    located_diff,
     located_metric,
     per_file_result,
     presence_crossings,
@@ -23,12 +20,11 @@ from tingle.mills.metrics.assemble import (
 from tingle.pacts.metrics import MetricContext, MetricResult, Occurrence
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
-    from collections.abc import Set as AbstractSet
+    from collections.abc import Mapping
     from pathlib import PurePath
 
     from tingle.mills.metrics.assemble import LocatedFinder
-    from tingle.pacts.diff import DiffMetricContext, DiffResult, FileDiff
+    from tingle.pacts.diff import DiffMetricContext, DiffResult
 
 
 def symbol_uses(ctx: MetricContext) -> MetricResult:
@@ -102,20 +98,7 @@ def symbol_uses_diff(ctx: DiffMetricContext) -> DiffResult:
         removed occurrences are the references on removed lines. A file that is not
         Python contributes nothing.
     """
-    find = excusing(_finder(_parts(ctx.params)), compile_ignores(ctx.params))
-
-    def per_file(file: FileDiff) -> FileFindings:
-        if file.path.suffix != ".py":
-            return [], [], []
-        added, added_warnings = _side_occurrences(
-            ctx.read, file.path, find=find, touched=file.added_lines, side="current"
-        )
-        removed, removed_warnings = _side_occurrences(
-            ctx.read_base, file.path, find=find, touched=file.removed_lines, side="base"
-        )
-        return added, removed, [*added_warnings, *removed_warnings]
-
-    return accumulate_diff(ctx.files, per_file)
+    return located_diff(ctx, find=_finder(_parts(ctx.params)), suffix=".py")
 
 
 def symbol_spread_diff(ctx: DiffMetricContext) -> DiffResult:
@@ -151,32 +134,6 @@ def validate_params(params: Mapping[str, Any]) -> list[str]:
             "symbol must be a Python name like OldClient or pkg.mod.OldClient"
         )
     return errors
-
-
-def _side_occurrences(
-    reader: Callable[[PurePath], str | None],
-    path: PurePath,
-    *,
-    find: LocatedFinder,
-    touched: AbstractSet[int],
-    side: str,
-) -> tuple[list[Occurrence], list[str]]:
-    """Locate occurrences starting on the touched lines of one diff side.
-
-    Each side is analysed against its own text, so a line the metric
-    ignores on the branch is equally ignored in the base.
-
-    Returns:
-        The hits whose line is in `touched`, and the warnings, each prefixed with the
-        path and the side. No hits and one warning when `reader` gives no text.
-    """
-    if not touched:
-        return [], []
-    if (text := reader(path)) is None:
-        return [], [f"{path}: {side} side unreadable"]
-    hits, warnings = find(path, text)
-    found = [hit for hit in hits if hit.line in touched]
-    return found, [f"{path}: {side} side: {warning}" for warning in warnings]
 
 
 def _occurrence_lines(tree: ast.AST, parts: tuple[str, ...]) -> tuple[list[int], bool]:

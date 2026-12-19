@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   pull request added debt on, and keeps one comment on the pull request
   holding the per-metric delta, edited on each push. It edits only a comment
   the user or App behind its token wrote.
+- `call_count`: calls to a function in Python files that pass none of the
+  given keywords. A call counts once, at the line it starts on, however the
+  formatter wraps it.
+- `assert_in_loop`: `assert` statements inside a loop body in Python files,
+  each counted at its own line.
 - Templates for test smells that leave a test green on broken code or
   flaky on correct code: `unittest_mock.unspecced_mocks`,
   `unittest_mock.own_return_value`, `pytest.raises_without_match`,

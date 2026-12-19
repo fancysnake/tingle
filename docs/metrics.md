@@ -1,5 +1,5 @@
 ---
-description: "Every tingle metric type: regex counts, symbol uses, TOML and INI list lengths, file and line counts, with the params each takes and the limits of each."
+description: "Every tingle metric type: regex counts, symbol uses, call counts, asserts in loops, TOML and INI list lengths, file and line counts, with the params each takes and the limits of each."
 ---
 
 # Metric types
@@ -14,6 +14,8 @@ installed version, and works without a config file.
 | `regex_spread` | `pattern` (positional), `flags`, `ignore_lines` | files the regex matches in, however often |
 | `symbol_uses` | `symbol` (positional), `ignore_lines` | references to a function/class in Python files |
 | `symbol_spread` | `symbol` (positional), `ignore_lines` | Python files referencing it, however often |
+| `call_count` | `callee` (positional), `keywords`, `position`, `ignore_lines` | calls to a function in Python files that pass none of `keywords` |
+| `assert_in_loop` | `ignore_lines` | `assert` statements inside a loop body in Python files |
 | `toml_list_length` | `key` (positional), `file` = `pyproject.toml` | entries of the list at a dotted TOML key |
 | `toml_table_array` | `key` (positional), `file` = `pyproject.toml`, `label`, `explode` | entries of a TOML array of tables (e.g. `[[tool.mypy.overrides]]`) |
 | `ini_list_length` | `file`, `section`, `option` | comma/newline-separated entries of an INI option |
@@ -22,7 +24,8 @@ installed version, and works without a config file.
 
 The **positional** param is what `tingle add TYPE VALUE` binds its `VALUE`
 argument to. Everything else is set with `--param key=value`, repeatable —
-except the two params that are not strings, `flags` and `explode`, which
+except the params that are not strings, `flags`, `explode`, `keywords` and
+`position`, which
 [`add` cannot write](cli.md#tingle-add): put those in the TOML yourself.
 
 ## `regex_count`
@@ -47,7 +50,7 @@ are rejected at config validation time, not at run time.
 
 ## Excusing lines with `ignore_lines`
 
-The four regex and symbol types all accept `ignore_lines`: a list of regexes
+The regex, symbol and call types all accept `ignore_lines`: a list of regexes
 matched against the **line a hit sits on**. Any hit on a matching line is not
 counted, does not appear among the occurrences, and leaves no trace in the
 per-file details.
@@ -104,6 +107,51 @@ symbol matters:
 
 `from x import *` falls back to bare counting for that file, with a warning.
 Re-exports, string references, and `getattr` are invisible to it.
+
+## `call_count`
+
+Counts calls to a function in Python files, and leaves out each call that
+passes one of `keywords`. The metric for a call that is debt without an
+argument: `pytest.raises` without `match`, a mock without `spec`.
+
+```toml
+[[metrics]]
+name = "mock-no-spec"
+type = "call_count"
+callee = "(?:Magic|Async)?Mock"
+keywords = ["spec", "spec_set"]
+position = 0
+```
+
+- `callee` is a regex matched against the whole of the called name's last
+  part: `raises` matches `pytest.raises(...)` and `raises(...)`, not
+  `assertRaises(...)`. Imports are not followed.
+- `keywords` lists the keyword arguments that excuse a call. A call that
+  unpacks `**options` is excused too, because the mapping may carry one.
+- `position` is the index of the positional argument that does the
+  keyword's job: `Mock(Service)` passes `spec` as argument 0. A call with
+  that many positional arguments, or with `*args`, is excused.
+
+A call counts once, at the line it starts on, however the formatter wraps
+its arguments. A file with a syntax error is skipped with a warning.
+
+## `assert_in_loop`
+
+Counts the `assert` statements inside a `for`, `async for` or `while` body in
+Python files. A loop that runs no iteration asserts nothing, and the test
+stays green.
+
+```toml
+[[metrics]]
+name = "assert-in-loop"
+type = "assert_in_loop"
+```
+
+Each assert counts once, at its own line, however deep the loops around it
+nest. An assert in a loop's `else` clause runs once and does not count. An
+assert in a function or class defined inside a loop runs when that is
+called, so it does not count either. A file with a syntax error is skipped
+with a warning.
 
 ## Spread: `regex_spread` and `symbol_spread`
 

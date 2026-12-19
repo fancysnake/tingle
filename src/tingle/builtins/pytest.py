@@ -25,28 +25,16 @@ xfail_marks = MetricTemplate(
 )
 
 raises_without_match = MetricTemplate(
-    type="regex_count",
+    type="call_count",
     name="pytest-raises-no-match",
     group="testing",
     description="`raises` without `match`: any error of the type passes the test.",
-    # `match` on a later line of the call is not seen: the call still counts.
-    params={"pattern": r"\braises\(", "ignore_lines": [r"\bmatch\s*="]},
+    params={"callee": "raises", "keywords": ["match"]},
 )
 
-# A spread, not a count: the pattern spans lines, and a count measures a
-# branch line by line, so it would never see a loop the branch added.
 loop_asserts = MetricTemplate(
-    type="regex_spread",
+    type="assert_in_loop",
     name="pytest-assert-in-loop",
     group="testing",
-    description="Files with an `assert` in a loop: no iteration, no assertion.",
-    params={
-        # the backreference holds the loop's indent, so the body is every
-        # line indented deeper, blank lines included
-        "pattern": (
-            r"^([ \t]*)(?:async[ \t]+)?(?:for|while)\b.*\n"
-            r"(?:(?:\1[ \t]+.*)?\n)*?\1[ \t]+assert\b"
-        ),
-        "flags": ["MULTILINE"],
-    },
+    description="`assert` in a loop: no iteration, no assertion.",
 )

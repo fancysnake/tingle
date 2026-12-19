@@ -23,14 +23,15 @@ patch_used = MetricTemplate(
 )
 
 unspecced_mocks = MetricTemplate(
-    type="regex_count",
+    type="call_count",
     name="mock-no-spec",
     group="testing",
     description="Mocks built without `spec`: they accept calls the real object lacks.",
-    # `spec` on a later line of the call is not seen: the call still counts.
     params={
-        "pattern": r"\b(?:NonCallable)?(?:Magic|Async)?Mock\(",
-        "ignore_lines": [r"spec(?:_set)?\s*="],
+        "callee": "(?:NonCallable)?(?:Magic|Async)?Mock",
+        "keywords": ["spec", "spec_set"],
+        # every mock class takes `spec` as its first positional argument
+        "position": 0,
     },
 )
 
@@ -41,8 +42,8 @@ own_return_value = MetricTemplate(
     description="Results compared with a mock's own `return_value`: true by setup.",
     params={
         "pattern": (
-            r"\bassert\b.*(?:(?:==|\bis)\s.*\.return_value\b"
-            r"|\.return_value\s+(?:==|is)\s)"
+            r"\bassert\b.*(?:(?:==|\bis(?!\s+not\b))\s.*\.return_value\b"
+            r"|\.return_value\s+(?:==|is(?!\s+not\b))\s)"
         )
     },
 )

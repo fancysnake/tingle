@@ -223,12 +223,12 @@ def test_a_source_template_matches_the_suppression_it_names(
 @pytest.mark.parametrize(
     ("path", "expected"),
     (
-        pytest.param("unittest_mock.unspecced_mocks", 4, id="mock-no-spec"),
+        pytest.param("unittest_mock.unspecced_mocks", 5, id="mock-no-spec"),
         pytest.param("unittest_mock.own_return_value", 3, id="own-return-value"),
-        pytest.param("pytest.raises_without_match", 2, id="raises-no-match"),
-        pytest.param("pytest.loop_asserts", 1, id="assert-in-loop"),
+        pytest.param("pytest.raises_without_match", 3, id="raises-no-match"),
+        pytest.param("pytest.loop_asserts", 2, id="assert-in-loop"),
         pytest.param("python.sleep_calls", 3, id="sleep-calls"),
-        pytest.param("python.import_time_clock", 3, id="import-time-clock"),
+        pytest.param("python.import_time_clock", 4, id="import-time-clock"),
     ),
 )
 def test_a_test_smell_template_counts_the_smell_and_not_its_neighbours(

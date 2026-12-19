@@ -5,6 +5,8 @@ from tingle.mills.metrics.registry import METRIC_TYPES
 from tingle.mills.metrics.symbol_uses import symbol_spread, symbol_spread_diff
 
 EXPECTED_TYPES = {
+    "assert_in_loop",
+    "call_count",
     "regex_count",
     "regex_spread",
     "symbol_uses",
@@ -36,6 +38,9 @@ def test_param_specs() -> None:
     assert METRIC_TYPES["regex_spread"].params.primary == "pattern"
     assert METRIC_TYPES["symbol_spread"].params.required == ("symbol",)
     assert METRIC_TYPES["symbol_spread"].params.primary == "symbol"
+    assert METRIC_TYPES["call_count"].params.required == ("callee",)
+    assert METRIC_TYPES["call_count"].params.primary == "callee"
+    assert not METRIC_TYPES["assert_in_loop"].params.required
     assert METRIC_TYPES["toml_list_length"].params.required == ("key",)
     assert METRIC_TYPES["toml_list_length"].params.optional == ("file",)
     assert METRIC_TYPES["toml_table_array"].params.required == ("key",)

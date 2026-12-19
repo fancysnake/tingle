@@ -62,7 +62,7 @@ sleep_calls = MetricTemplate(
     group="testing",
     description="`sleep` calls: a test that waits is slow, and flakes under load.",
     # `sleep(0)` yields to the event loop and waits for nothing
-    params={"pattern": r"\bsleep\(", "ignore_lines": [r"\bsleep\(0\)"]},
+    params={"pattern": r"\bsleep\(", "ignore_lines": [r"\bsleep\(\s*0(?:\.0*)?\s*\)"]},
 )
 
 import_time_clock = MetricTemplate(
@@ -75,5 +75,8 @@ import_time_clock = MetricTemplate(
         # the lookbehind keeps out a function that is itself named `now`
         "pattern": r"^\w.*(?<!def )\b(?:now|today|utcnow|time\.time)\(",
         "flags": ["MULTILINE"],
+        # a lambda body reads the clock when called; its defaults, before
+        # the colon, still read it at import
+        "ignore_lines": [r"\blambda\b[^:]*:.*\b(?:now|today|utcnow|time\.time)\("],
     },
 )

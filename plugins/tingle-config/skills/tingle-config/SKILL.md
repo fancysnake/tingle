@@ -100,21 +100,21 @@ markers. A template used with a narrowed range usually gets a `name` in the
 group's style (`type-any`, `mock-ANY`, `pylint-disables`).
 
 The test-smell templates are the exception: `python.sleep_calls`,
-`pytest.raises_without_match`, `pytest.loop_asserts` and the two
-`unittest_mock` ones about `spec` and `return_value` count a smell only in
-test code, so they always take the tests range. A `sleep` in the source
-range is not debt.
+`python.import_time_clock`, `pytest.raises_without_match`,
+`pytest.loop_asserts` and the two `unittest_mock` ones about `spec` and
+`return_value` count a smell only in test code, so they always take the
+tests range. A `sleep` in the source range is not debt.
 
 ### Everything else — state the metric yourself
 
 `regex_count`, `regex_spread`, `file_count` and `line_count` read any text
 file. `toml_list_length`, `toml_table_array` and `ini_list_length` read any
-TOML or INI file named by `file`. `symbol_uses` and `symbol_spread` are
-Python-only. There is no JSON or YAML reader: count entries in those
-configs with `regex_count`, anchored with `flags = ["MULTILINE"]`. It takes
-no `file` — it reads the metric's range — so the config has to be in a
-range (`config`, or one of its own) with that range named on the metric,
-or it counts nothing.
+TOML or INI file named by `file`. `symbol_uses`, `symbol_spread`,
+`call_count` and `assert_in_loop` are Python-only. There is no JSON or YAML
+reader: count entries in those configs with `regex_count`, anchored with
+`flags = ["MULTILINE"]`. It takes no `file` — it reads the metric's range —
+so the config has to be in a range (`config`, or one of its own) with that
+range named on the metric, or it counts nothing.
 
 Patterns below are starting points; confirm each against real lines with
 `tingle report --metric NAME` and excuse false positives with
