@@ -14,6 +14,8 @@ __all__ = [
     "todo_comments",
 ]
 
+_CLOCK = r"\b(?:now|today|utcnow|time\.time)\("
+
 any_used = MetricTemplate(
     type="symbol_uses",
     name="any-uses",
@@ -62,7 +64,7 @@ sleep_calls = MetricTemplate(
     group="testing",
     description="`sleep` calls: a test that waits is slow, and flakes under load.",
     # `sleep(0)` yields to the event loop and waits for nothing
-    params={"pattern": r"\bsleep\(", "ignore_lines": [r"\bsleep\(\s*0(?:\.0*)?\s*\)"]},
+    params={"pattern": r"\bsleep\((?!\s*0(?:\.0*)?\s*\))"},
 )
 
 import_time_clock = MetricTemplate(
@@ -73,10 +75,11 @@ import_time_clock = MetricTemplate(
     params={
         # an unindented line runs at import, default arguments included;
         # the lookbehind keeps out a function that is itself named `now`
-        "pattern": r"^\w.*(?<!def )\b(?:now|today|utcnow|time\.time)\(",
+        "pattern": rf"^\w.*(?<!def ){_CLOCK}",
         "flags": ["MULTILINE"],
         # a lambda body reads the clock when called; its defaults, before
-        # the colon, still read it at import
-        "ignore_lines": [r"\blambda\b[^:]*:.*\b(?:now|today|utcnow|time\.time)\("],
+        # the colon, still read it at import. A colon inside a default
+        # (a dict literal) ends the parameter scan early: an undercount.
+        "ignore_lines": [rf"\blambda\b(?:(?!{_CLOCK})[^:])*:.*{_CLOCK}"],
     },
 )

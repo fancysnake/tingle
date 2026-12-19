@@ -123,12 +123,14 @@ def _side_occurrences(
 
 
 def parsed_finder(
-    mentions: re.Pattern[str], *, lines_of: Callable[[ast.Module], Iterable[int]]
+    mentions: Callable[[str], object],
+    *,
+    lines_of: Callable[[ast.Module], Iterable[int]],
 ) -> LocatedFinder:
     """Build a finder that parses a Python file and locates what `lines_of` gives.
 
-    A file whose text `mentions` never matches holds nothing to find, so it
-    is not parsed.
+    A file whose text `mentions` rejects (a falsy result) holds nothing to
+    find, so it is not parsed.
 
     Returns:
         A finder that gives one occurrence per line, sorted. It warns when the file has
@@ -136,7 +138,7 @@ def parsed_finder(
     """
 
     def find(path: PurePath, text: str) -> tuple[list[Occurrence], list[str]]:
-        if not mentions.search(text):
+        if not mentions(text):
             return [], []
         try:
             tree = ast.parse(text)

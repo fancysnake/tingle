@@ -11,6 +11,7 @@ STARTED = datetime.now()
 TODAY = date.today()
 CLOCK = lambda: datetime.now()
 STAMP = lambda at=datetime.now(): at
+BOTH = lambda at=datetime.now(): datetime.now()
 
 
 def now():
@@ -70,6 +71,7 @@ async def test_waits():
     await asyncio.sleep(2)
     await asyncio.sleep(0)
     await asyncio.sleep(0.0)
+    await asyncio.gather(asyncio.sleep(0.0), asyncio.sleep(1))
     mock_sleep(1)
     read = datetime.now()
 

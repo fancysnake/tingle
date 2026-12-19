@@ -69,7 +69,8 @@ def _finder() -> LocatedFinder:
         file has a syntax error.
     """
     return parsed_finder(
-        re.compile(r"\bassert\b"), lines_of=lambda tree: _asserts([tree], in_loop=False)
+        re.compile(r"\bassert\b").search,
+        lines_of=lambda tree: _asserts([tree], in_loop=False),
     )
 
 

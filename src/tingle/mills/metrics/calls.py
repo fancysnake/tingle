@@ -94,8 +94,12 @@ def _finder(params: Mapping[str, Any]) -> LocatedFinder:
             ):
                 yield node.lineno
 
-    # a file without a word that matches the callee needs no parse at all
-    return parsed_finder(re.compile(rf"\b(?:{params['callee']})\b"), lines_of=lines_of)
+    def names_callee(text: str) -> bool:
+        return any(callee.fullmatch(word) for word in set(re.findall(r"\w+", text)))
+
+    # a file without a word the callee matches needs no parse at all; the same
+    # full match as the call check, so anchors and inline flags behave alike
+    return parsed_finder(names_callee, lines_of=lines_of)
 
 
 def _callee_name(call: ast.Call) -> str:

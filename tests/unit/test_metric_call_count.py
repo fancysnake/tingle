@@ -88,6 +88,19 @@ def test_syntax_error_skips_the_file_with_a_warning() -> None:
     assert "syntax error" in result.warnings[0]
 
 
+@pytest.mark.parametrize(
+    "callee",
+    (
+        pytest.param("^raises$", id="anchored"),
+        pytest.param("(?i)RAISES", id="inline-flag"),
+    ),
+)
+def test_a_callee_regex_with_anchors_or_inline_flags_counts_the_call(
+    callee: str,
+) -> None:
+    assert _run("raises(ValueError)\n", {"callee": callee}).value == 1
+
+
 def test_a_file_without_the_callee_is_not_parsed() -> None:
     result = _run("def broken(:\n", RAISES)
 
