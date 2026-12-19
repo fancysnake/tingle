@@ -1,0 +1,102 @@
+import asyncio
+import time
+from datetime import date, datetime
+from time import sleep
+from unittest.mock import AsyncMock, MagicMock, Mock, NonCallableMagicMock, PropertyMock
+
+import pytest
+from pytest import raises
+
+STARTED = datetime.now()
+SPACED = datetime.now ()
+TODAY = date.today()
+CLOCK = lambda: datetime.now()
+STAMP = lambda at=datetime.now(): at
+BOTH = lambda at=datetime.now(): datetime.now()
+
+
+def now():
+    return time.time()
+
+
+def stamp(at=datetime.utcnow()):
+    return at
+
+
+def clock(): return datetime.now()
+
+
+def typed(at: datetime = datetime.now()) -> datetime: return at
+
+
+def test_mocks():
+    bare = Mock()
+    magic = MagicMock(name="magic")
+    coroutine = AsyncMock()
+    inert = NonCallableMagicMock()
+    specced = Mock(spec=dict)
+    sealed = MagicMock(spec_set=dict)
+    attribute = PropertyMock()
+    positional = Mock(dict)
+    hidden = Mock(spec=dict); exposed = Mock()
+    wrapped = MagicMock(
+        spec_set=dict,
+    )
+    assert bare.run() == bare.run.return_value
+    assert bare.run.return_value is bare.run()
+    assert magic.run() is magic.run.return_value
+    assert magic.run() is not magic.run.return_value
+    assert specced.get.return_value.called is False
+    assert coroutine.await_count == 0
+
+
+def test_raises():
+    with pytest.raises(ValueError):
+        int("x")
+    with raises(ValueError):
+        int("x")
+    with pytest.raises(ValueError, match="invalid literal"):
+        int("x")
+    with pytest.raises(
+        ValueError,
+        match="invalid literal",
+    ):
+        int("x")
+    with pytest.raises(TypeError, match="unsupported"), raises(ValueError):
+        int("x")
+    with raises(
+        KeyError, match="'k'"
+    ):
+        {}["k"]
+    with self.assertRaises(ValueError):
+        int("x")
+
+
+async def test_waits():
+    time.sleep(1)
+    sleep(0.1)
+    await asyncio.sleep(2)
+    await asyncio.sleep(0)
+    await asyncio.sleep(0.0)
+    await asyncio.gather(asyncio.sleep(0.0), asyncio.sleep(1))
+    mock_sleep(1)
+    time.sleep (3)
+    # time.sleep(5)
+    read = datetime.now()
+
+
+def sleep(delay): pass
+
+
+def test_loops():
+    for item in items:
+        value = item
+
+        if value:
+            assert value
+    while queue:
+        assert queue.pop()
+    for item in items:
+        collected.append(item)
+    assert collected
+    assert all(item for item in items)

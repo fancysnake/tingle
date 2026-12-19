@@ -220,6 +220,27 @@ def test_a_source_template_matches_the_suppression_it_names(
     assert result.value == expected
 
 
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    (
+        pytest.param("unittest_mock.unspecced_mocks", 5, id="mock-no-spec"),
+        pytest.param("unittest_mock.own_return_value", 3, id="own-return-value"),
+        pytest.param("pytest.raises_without_match", 3, id="raises-no-match"),
+        pytest.param("pytest.loop_asserts", 2, id="assert-in-loop"),
+        pytest.param("python.sleep_calls", 5, id="sleep-calls"),
+        pytest.param("python.import_time_clock", 7, id="import-time-clock"),
+    ),
+)
+def test_a_test_smell_template_counts_the_smell_and_not_its_neighbours(
+    path: str, expected: int, *, test_smells: str
+) -> None:
+    """The fixture pairs each smell with the sound spelling beside it."""
+    result = _measure(path, test_smells)
+
+    assert not result.warnings
+    assert result.value == expected
+
+
 #: mypy's strictness settings as a project writes them off, in each of the
 #: spellings a config file is allowed -- only TOML has a formatter settling
 #: its spacing, and `False` is how mypy.ini and setup.cfg write it.

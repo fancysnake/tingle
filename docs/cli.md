@@ -261,8 +261,9 @@ comments in the file are preserved.
 !!! note "`--param` values are strings"
 
     Every `--param` value is written to the config as a string, so the params
-    that want a list or a boolean — `regex_count`'s `flags` and
-    `toml_table_array`'s `explode` — cannot be set this way. Add the metric
+    that want a list, a boolean or a number — `regex_count`'s `flags`,
+    `toml_table_array`'s `explode`, and `call_count`'s `keywords` and
+    `position` — cannot be set this way. Add the metric
     without them, then write them into the TOML by hand.
 
 Types with no positional param (`ini_list_length`, `file_count`,

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from tingle.mills.metrics.calls import call_count, call_count_diff
+from tingle.mills.metrics.calls import validate_params as validate_call_params
 from tingle.mills.metrics.config_lists import (
     ini_list_length,
     ini_list_length_diff,
@@ -20,6 +22,8 @@ from tingle.mills.metrics.counts import (
     line_count_diff,
     validate_count_params,
 )
+from tingle.mills.metrics.loops import assert_in_loop, assert_in_loop_diff
+from tingle.mills.metrics.loops import validate_params as validate_loop_params
 from tingle.mills.metrics.regex_count import (
     regex_count,
     regex_count_diff,
@@ -86,6 +90,28 @@ METRIC_TYPES: dict[str, MetricType] = {
             "it has spread."
         ),
         diff_func=symbol_spread_diff,
+    ),
+    "call_count": MetricType(
+        name="call_count",
+        func=call_count,
+        params=ParamSchema(
+            required=("callee",),
+            optional=("keywords", "position", "ignore_lines"),
+            primary="callee",
+            validate=validate_call_params,
+        ),
+        description=(
+            "Count calls to a function in Python files that pass none of the "
+            "given keywords."
+        ),
+        diff_func=call_count_diff,
+    ),
+    "assert_in_loop": MetricType(
+        name="assert_in_loop",
+        func=assert_in_loop,
+        params=ParamSchema(optional=("ignore_lines",), validate=validate_loop_params),
+        description="Count `assert` statements inside a loop body in Python files.",
+        diff_func=assert_in_loop_diff,
     ),
     "toml_list_length": MetricType(
         name="toml_list_length",
