@@ -80,6 +80,11 @@ import_time_clock = MetricTemplate(
         # a lambda body reads the clock when called; its defaults, before
         # the colon, still read it at import. A colon inside a default
         # (a dict literal) ends the parameter scan early: an undercount.
-        "ignore_lines": [rf"\blambda\b(?:(?!{_CLOCK})[^:])*:.*{_CLOCK}"],
+        "ignore_lines": [
+            rf"\blambda\b(?:(?!{_CLOCK})[^:])*:.*{_CLOCK}",
+            # a one-line def: the clock read after the closing parenthesis
+            # is its body, so it waits for a call
+            rf"\bdef\b[^(]*\((?:(?!{_CLOCK}).)*\)\s*(?:->(?:(?!{_CLOCK})[^:])*)?:.*{_CLOCK}",
+        ],
     },
 )

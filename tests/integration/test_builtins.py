@@ -228,7 +228,7 @@ def test_a_source_template_matches_the_suppression_it_names(
         pytest.param("pytest.raises_without_match", 3, id="raises-no-match"),
         pytest.param("pytest.loop_asserts", 2, id="assert-in-loop"),
         pytest.param("python.sleep_calls", 4, id="sleep-calls"),
-        pytest.param("python.import_time_clock", 5, id="import-time-clock"),
+        pytest.param("python.import_time_clock", 6, id="import-time-clock"),
     ),
 )
 def test_a_test_smell_template_counts_the_smell_and_not_its_neighbours(

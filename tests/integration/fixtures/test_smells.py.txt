@@ -22,6 +22,12 @@ def stamp(at=datetime.utcnow()):
     return at
 
 
+def clock(): return datetime.now()
+
+
+def typed(at: datetime = datetime.now()) -> datetime: return at
+
+
 def test_mocks():
     bare = Mock()
     magic = MagicMock(name="magic")
