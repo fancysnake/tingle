@@ -14,7 +14,7 @@ __all__ = [
     "todo_comments",
 ]
 
-_CLOCK = r"\b(?:now|today|utcnow|time\.time)\("
+_CLOCK = r"\b(?:now|today|utcnow|time\.time)\s*\("
 
 any_used = MetricTemplate(
     type="symbol_uses",
@@ -63,8 +63,12 @@ sleep_calls = MetricTemplate(
     name="sleep-calls",
     group="testing",
     description="`sleep` calls: a test that waits is slow, and flakes under load.",
-    # `sleep(0)` yields to the event loop and waits for nothing
-    params={"pattern": r"\bsleep\((?!\s*0(?:\.0*)?\s*\))"},
+    # `sleep(0)` yields to the event loop and waits for nothing; a function
+    # named `sleep` and a commented-out call wait for nothing either
+    params={
+        "pattern": r"(?<!def )\bsleep\s*\((?!\s*0(?:\.0*)?\s*\))",
+        "ignore_lines": [r"^\s*#"],
+    },
 )
 
 import_time_clock = MetricTemplate(

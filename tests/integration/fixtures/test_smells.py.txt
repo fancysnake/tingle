@@ -8,6 +8,7 @@ import pytest
 from pytest import raises
 
 STARTED = datetime.now()
+SPACED = datetime.now ()
 TODAY = date.today()
 CLOCK = lambda: datetime.now()
 STAMP = lambda at=datetime.now(): at
@@ -79,7 +80,12 @@ async def test_waits():
     await asyncio.sleep(0.0)
     await asyncio.gather(asyncio.sleep(0.0), asyncio.sleep(1))
     mock_sleep(1)
+    time.sleep (3)
+    # time.sleep(5)
     read = datetime.now()
+
+
+def sleep(delay): pass
 
 
 def test_loops():
