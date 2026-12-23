@@ -14,4 +14,4 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: fancysnake/exemplar/.github/workflows/check.yml@main
+    uses: fancysnake/exemplar/.github/workflows/check.yml@d2fff5e7d2475a6d94c7304f78e3cff5d45069f8  # v0.4.0
