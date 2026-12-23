@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 from tingle.mills.metrics.assemble import (
     located_diff,
     located_metric,
+    parsed,
     per_file_result,
     presence_crossings,
     validate_ignores,
@@ -67,10 +68,9 @@ def _finder(parts: tuple[str, ...]) -> LocatedFinder:
         # file without the substring needs no parse at all
         if parts[-1] not in text:
             return [], []
-        try:
-            tree = ast.parse(text)
-        except SyntaxError as exc:
-            return [], [f"skipped (syntax error: {exc.msg})"]
+        tree, warnings = parsed(text)
+        if tree is None:
+            return [], warnings
         lines, star_fallback = _occurrence_lines(tree, parts)
         warnings = (
             ["star import: falling back to bare-name counting"] if star_fallback else []

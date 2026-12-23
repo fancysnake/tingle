@@ -140,16 +140,27 @@ def parsed_finder(
     def find(path: PurePath, text: str) -> tuple[list[Occurrence], list[str]]:
         if not mentions(text):
             return [], []
-        try:
-            tree = ast.parse(text)
-        except SyntaxError as exc:
-            return [], [f"skipped (syntax error: {exc.msg})"]
+        tree, warnings = parsed(text)
+        if tree is None:
+            return [], warnings
         found = [
             Occurrence(path=str(path), line=line) for line in sorted(lines_of(tree))
         ]
         return found, []
 
     return find
+
+
+def parsed(text: str) -> tuple[ast.Module | None, list[str]]:
+    """Parse a Python file's text, turning a syntax error into a warning.
+
+    Returns:
+        The tree and no warning, or no tree and the warning that the file was skipped.
+    """
+    try:
+        return ast.parse(text), []
+    except SyntaxError as exc:
+        return None, [f"skipped (syntax error: {exc.msg})"]
 
 
 def compile_ignores(params: Mapping[str, Any]) -> tuple[re.Pattern[str], ...]:
