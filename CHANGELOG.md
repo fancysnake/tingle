@@ -7,10 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-26
+
 ### Added
 
 - A pre-commit hook, `tingle`, that reports the tech-debt markers a commit
-  adds; the CI gate page documents it and the equivalent hk step.
+  adds.
 - `check --json`: the `report --diff --json` payload plus the verdict.
 - `check --github` prints a GitHub Actions annotation per addition, and
   `check --markdown PATH` writes the verdict and delta as a comment body.
@@ -35,8 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tingle init` reads which tools the project configures — their own
   config files, `[tool.*]` tables in `pyproject.toml`, sections in
   `setup.cfg` and `tox.ini` — and writes a starter with a metric for each
-  one's inline suppression comments. With none it recognises, it writes the
-  generic starter as before.
+  one's inline suppression comments. With none, it writes the generic
+  starter.
 - `[check] strict`: a branch that loosens the config and changes anything else
   fails `check`, naming the config change and the metrics it lowered, so
   loosening lands on a branch of its own. Read from the base config, so a
@@ -44,14 +46,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `report --cobertura` writes its XML with lxml, which is now a runtime
-  dependency. The document is the same; an empty element reads `<methods/>`
-  where it read `<methods />`.
+- `report --cobertura` writes its XML with lxml, a runtime dependency. The
+  document is the same; an empty element reads `<methods/>` where it read
+  `<methods />`.
 - `coverage.pragma_comment` counts only `# pragma: no cover` and
   `# pragma: no branch`, coverage.py's own exclusions, rather than every
   `# pragma`. A config using it reads lower where other tools' pragmas
   were counted.
-
+- `requires-python` is `>=3.11,<3.16`, where 0.9.0 had `<4`: tingle installs
+  on the versions CI tests, 3.11 through 3.15.
 - Dependency vulnerabilities are checked by Trivy against the lockfiles, in
   `lint:trivy`, `check` and a CI job, replacing `pip-audit`.
 
