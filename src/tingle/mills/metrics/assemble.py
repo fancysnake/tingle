@@ -8,6 +8,7 @@ carries just its own analysis.
 
 from __future__ import annotations
 
+import ast
 import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, TypeAlias
@@ -17,6 +18,7 @@ from tingle.pacts.metrics import MetricResult, Occurrence
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Mapping
+    from collections.abc import Set as AbstractSet
     from pathlib import PurePath
 
     from tingle.pacts.diff import DiffMetricContext, FileDiff
@@ -62,6 +64,103 @@ def located_metric(
             details[str(path)] = len(found)
             occurrences.extend(found)
     return located_result(occurrences, details=details, warnings=warnings)
+
+
+def located_diff(
+    ctx: DiffMetricContext, *, find: LocatedFinder, suffix: str | None = None
+) -> DiffResult:
+    """Run a per-file finder over both sides of a diff, keeping the touched lines.
+
+    The diff counterpart of `located_metric`: each side is analysed whole,
+    so an analysis that needs the full file (a parse) still sees it, and
+    only the hits on added or removed lines count.
+
+    Returns:
+        A diff whose added occurrences are the hits on added lines and whose removed
+        occurrences are the hits on removed lines. A file without `suffix`
+        contributes nothing.
+    """
+    find = excusing(find, compile_ignores(ctx.params))
+
+    def per_file(file: FileDiff) -> FileFindings:
+        if suffix is not None and file.path.suffix != suffix:
+            return [], [], []
+        added, added_warnings = _side_occurrences(
+            ctx.read, file.path, find=find, touched=file.added_lines, side="current"
+        )
+        removed, removed_warnings = _side_occurrences(
+            ctx.read_base, file.path, find=find, touched=file.removed_lines, side="base"
+        )
+        return added, removed, [*added_warnings, *removed_warnings]
+
+    return accumulate_diff(ctx.files, per_file)
+
+
+def _side_occurrences(
+    reader: Callable[[PurePath], str | None],
+    path: PurePath,
+    *,
+    find: LocatedFinder,
+    touched: AbstractSet[int],
+    side: str,
+) -> tuple[list[Occurrence], list[str]]:
+    """Locate occurrences starting on the touched lines of one diff side.
+
+    Each side is analysed against its own text, so a line the metric
+    ignores on the branch is equally ignored in the base.
+
+    Returns:
+        The hits whose line is in `touched`, and the warnings, each prefixed with the
+        path and the side. No hits and one warning when `reader` gives no text.
+    """
+    if not touched:
+        return [], []
+    if (text := reader(path)) is None:
+        return [], [f"{path}: {side} side unreadable"]
+    hits, warnings = find(path, text)
+    found = [hit for hit in hits if hit.line in touched]
+    return found, [f"{path}: {side} side: {warning}" for warning in warnings]
+
+
+def parsed_finder(
+    mentions: Callable[[str], object],
+    *,
+    lines_of: Callable[[ast.Module], Iterable[int]],
+) -> LocatedFinder:
+    """Build a finder that parses a Python file and locates what `lines_of` gives.
+
+    A file whose text `mentions` rejects (a falsy result) holds nothing to
+    find, so it is not parsed.
+
+    Returns:
+        A finder that gives one occurrence per line, sorted. It warns when the file has
+        a syntax error.
+    """
+
+    def find(path: PurePath, text: str) -> tuple[list[Occurrence], list[str]]:
+        if not mentions(text):
+            return [], []
+        tree, warnings = parsed(text)
+        if tree is None:
+            return [], warnings
+        found = [
+            Occurrence(path=str(path), line=line) for line in sorted(lines_of(tree))
+        ]
+        return found, []
+
+    return find
+
+
+def parsed(text: str) -> tuple[ast.Module | None, list[str]]:
+    """Parse a Python file's text, turning a syntax error into a warning.
+
+    Returns:
+        The tree and no warning, or no tree and the warning that the file was skipped.
+    """
+    try:
+        return ast.parse(text), []
+    except SyntaxError as exc:
+        return None, [f"skipped (syntax error: {exc.msg})"]
 
 
 def compile_ignores(params: Mapping[str, Any]) -> tuple[re.Pattern[str], ...]:

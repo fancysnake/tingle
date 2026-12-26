@@ -1,6 +1,6 @@
 [project]
 name = "tingle"
-version = "0.9.0"
+version = "0.10.0"
 description = "Code metrics for constant refactoring: count noqa, type: ignore and other tech-debt markers, track them over time, and fail CI when a branch adds more."
 authors = [{ name = "Radosław Ganczarek", email = "radoslaw@ganczarek.in" }]
 license = "MIT"
