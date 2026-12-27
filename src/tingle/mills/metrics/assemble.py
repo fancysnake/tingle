@@ -155,7 +155,8 @@ def parsed(text: str) -> tuple[ast.Module | None, list[str]]:
     """Parse a Python file's text, turning a file that does not parse into a warning.
 
     The parser gives up on an expression nested deeper than its stack allows;
-    how deep that is depends on the Python version.
+    how deep that is depends on the Python version. A long run of unary
+    operators ends in `MemoryError`, not `RecursionError`.
 
     Returns:
         The tree and no warning, or no tree and the warning that the file was skipped.
@@ -164,7 +165,7 @@ def parsed(text: str) -> tuple[ast.Module | None, list[str]]:
         return ast.parse(text), []
     except SyntaxError as exc:
         return None, [f"skipped (syntax error: {exc.msg})"]
-    except RecursionError:
+    except (RecursionError, MemoryError):
         return None, ["skipped (nested too deep to parse)"]
 
 

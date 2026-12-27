@@ -246,40 +246,35 @@ def _dotted_occurrences(
 ) -> list[int]:
     """Find each use of the symbol through a bound name.
 
-    The walk keeps its own stack: an expression nested a thousand levels deep
-    would overflow the interpreter's.
+    A use is the node whose dotted name is exactly a bound name followed by its
+    suffix; the longer chain around it is not a second use.
 
     Returns:
         The line of each use, in no particular order.
     """
+    reach = max((len(suffix) for suffix in bindings.values()), default=0)
     lines: list[int] = []
-    pending = [tree]
-    while pending:
-        node = pending.pop()
-        if (isinstance(node, ast.Name) and bindings.get(node.id) == ()) or (
-            isinstance(node, ast.Attribute) and _reaches_symbol(node, bindings)
-        ):
-            lines.append(node.lineno)  # the whole chain is one use; do not descend
-        else:
-            pending.extend(ast.iter_child_nodes(node))
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.Name, ast.Attribute)):
+            continue
+        chain = _dotted_name(node, reach)
+        if chain is not None and bindings.get(chain[0]) == chain[1:]:
+            lines.append(node.lineno)
     return lines
 
 
-def _reaches_symbol(
-    node: ast.Attribute, bindings: Mapping[str, tuple[str, ...]]
-) -> bool:
-    if (chain := _attribute_chain(node)) is None:
-        return False
-    suffix = bindings.get(chain[0])
-    if suffix is None or len(chain) < 1 + len(suffix):
-        return False
-    return chain[1 : 1 + len(suffix)] == suffix
+def _dotted_name(node: ast.Name | ast.Attribute, reach: int) -> tuple[str, ...] | None:
+    """Spell a name or attribute chain as its parts, base name first.
 
-
-def _attribute_chain(node: ast.Attribute) -> tuple[str, ...] | None:
+    Returns:
+        The parts, or None when the node is no such chain or has more than
+        `reach` attributes, which no binding can match.
+    """
     names: list[str] = []
     current: ast.expr = node
     while isinstance(current, ast.Attribute):
+        if len(names) == reach:
+            return None
         names.append(current.attr)
         current = current.value
     if not isinstance(current, ast.Name):

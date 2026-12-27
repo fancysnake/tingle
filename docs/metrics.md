@@ -109,6 +109,9 @@ symbol matters:
 `from x import *` falls back to bare counting for that file, with a warning.
 Re-exports, string references, and `getattr` are invisible to it.
 
+A file with a syntax error, or with an expression too deep for the Python
+parser, is skipped with a warning.
+
 ## `call_count`
 
 Counts calls to a function in Python files, and leaves out each call that
