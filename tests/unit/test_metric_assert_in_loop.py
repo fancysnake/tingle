@@ -111,8 +111,8 @@ def test_syntax_error_skips_the_file_with_a_warning() -> None:
 
 
 def test_a_file_too_deep_to_parse_is_skipped_with_a_warning() -> None:
-    # The parser's limit differs by Python version; 50,000 terms exceeds it on all.
-    deep = "y = " + " + ".join(["1"] * 50_000) + "\nfor x in xs:\n    assert x\n"
+    # A long run of unary operators overflows the parser on every supported Python.
+    deep = "y = " + "-" * 20_000 + "1\nfor x in xs:\n    assert x\n"
 
     result = assert_in_loop(
         metric_context({"deep.py": deep, "ok.py": "for x in xs:\n    assert x\n"})

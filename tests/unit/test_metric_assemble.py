@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 from pathlib import PurePath
 from typing import TYPE_CHECKING
 
@@ -57,14 +58,28 @@ def test_parsed_skips_a_file_with_a_syntax_error() -> None:
 @pytest.mark.parametrize(
     "source",
     (
-        # Big enough to overflow the parser on every supported Python.
-        pytest.param("y = " + " + ".join(["1"] * 50_000) + "\n", id="binary-chain"),
         pytest.param("y = " + "-" * 20_000 + "1\n", id="unary-minus"),
         pytest.param("y = " + "not " * 20_000 + "1\n", id="unary-not"),
     ),
 )
 def test_parsed_skips_a_file_nested_too_deep(source: str) -> None:
     tree, warnings = parsed(source)
+
+    assert tree is None
+    assert warnings == ["skipped (nested too deep to parse)"]
+
+
+def test_parsed_skips_a_file_when_the_parser_hits_the_recursion_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # How deep a binary chain must be to overflow depends on the Python build,
+    # so raise the error the parser raises instead of building such a file.
+    def overflow(_text: str) -> ast.Module:
+        raise RecursionError
+
+    monkeypatch.setattr(ast, "parse", overflow)
+
+    tree, warnings = parsed("y = 1 + 1\n")
 
     assert tree is None
     assert warnings == ["skipped (nested too deep to parse)"]
