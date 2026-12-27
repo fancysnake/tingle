@@ -78,21 +78,26 @@ def _asserts(nodes: Iterable[ast.AST], *, in_loop: bool) -> Iterator[int]:
     """Find each assert that runs once per iteration of some loop.
 
     Only a loop's body repeats: its `else` clause runs once, so it keeps the
-    context the loop itself sits in.
+    context the loop itself sits in. The walk keeps its own stack: a
+    statement nested a thousand levels deep would overflow the interpreter's.
 
     Yields:
         The line of each such assert, in tree order.
     """
-    for node in nodes:
+    pending = [(node, in_loop) for node in reversed(list(nodes))]
+    while pending:
+        node, in_loop = pending.pop()
         if isinstance(node, ast.Assert):
             if in_loop:
                 yield node.lineno
             continue
+        children: list[tuple[ast.AST, bool]]
         if isinstance(node, _LOOPS):
-            yield from _asserts(node.body, in_loop=True)
-            yield from _asserts(node.orelse, in_loop=in_loop)
-            continue
-        yield from _asserts(
-            ast.iter_child_nodes(node),
-            in_loop=in_loop and not isinstance(node, _SCOPES),
-        )
+            children = [
+                *((child, True) for child in node.body),
+                *((child, in_loop) for child in node.orelse),
+            ]
+        else:
+            inside = in_loop and not isinstance(node, _SCOPES)
+            children = [(child, inside) for child in ast.iter_child_nodes(node)]
+        pending.extend(reversed(children))

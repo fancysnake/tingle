@@ -5,11 +5,8 @@ from typing import TYPE_CHECKING
 import pytest
 from support import diff_context, metric_context, modified
 
-from tingle.mills.metrics.calls import (
-    call_at_import,
-    call_at_import_diff,
-    validate_import_params,
-)
+from tingle.mills.metrics.import_calls import call_at_import, call_at_import_diff
+from tingle.mills.metrics.import_calls import validate_params as validate_import_params
 
 if TYPE_CHECKING:
     from tingle.pacts.metrics import MetricResult
@@ -79,6 +76,32 @@ def _run(code: str, **params: object) -> MetricResult:
             1,
             id="main-guard-else",
         ),
+        pytest.param(
+            "if '__main__' == __name__:\n    main(time.time())\n",
+            0,
+            id="main-guard-reversed",
+        ),
+        pytest.param(
+            "if __name__ == '__main__' and DEBUG:\n    S = time.time()\n",
+            1,
+            id="main-guard-with-more",
+        ),
+        pytest.param("G = (now() for _ in range(3))\n", 0, id="lazy-generator"),
+        pytest.param(
+            "G = (x for x in make(now()))\n", 1, id="generator-first-iterable"
+        ),
+        pytest.param("G = [now() for _ in range(3)]\n", 1, id="list-comprehension"),
+        pytest.param("stamp: now() = 1\n", 1, id="annotation"),
+        pytest.param(
+            "from __future__ import annotations\nstamp: now() = 1\n",
+            0,
+            id="postponed-annotation",
+        ),
+        pytest.param(
+            "from __future__ import annotations\nstamp: int = now()\n",
+            1,
+            id="postponed-annotation-value",
+        ),
     ),
 )
 def test_counts_the_calls_that_run_at_import(code: str, expected: int) -> None:
@@ -89,6 +112,12 @@ def test_a_call_counts_at_the_line_it_starts_on() -> None:
     result = _run("X = 1\nY = make(\n    datetime.now(\n        tz,\n    )\n)\n")
 
     assert [str(o) for o in result.occurrences] == ["test_it.py:3"]
+
+
+def test_an_expression_a_thousand_levels_deep_is_walked() -> None:
+    code = "X = " + " + ".join(["1"] * 1200) + " + now()\n"
+
+    assert _run(code).value == 1
 
 
 def test_ignore_lines_excuses_a_call() -> None:

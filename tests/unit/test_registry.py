@@ -42,7 +42,7 @@ def test_param_specs() -> None:
     assert METRIC_TYPES["call_count"].params.required == ("callee",)
     assert METRIC_TYPES["call_count"].params.primary == "callee"
     assert METRIC_TYPES["call_at_import"].params.required == ("callees",)
-    assert METRIC_TYPES["call_at_import"].params.primary is None
+    assert METRIC_TYPES["call_at_import"].params.primary == "callees"
     assert not METRIC_TYPES["assert_in_loop"].params.required
     assert METRIC_TYPES["toml_list_length"].params.required == ("key",)
     assert METRIC_TYPES["toml_list_length"].params.optional == ("file",)

@@ -15,8 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `python.import_time_clock` is now a `call_at_import` metric, not a
-  `regex_count`. A config that overrides `pattern` or `flags` on this
-  template must drop them; `ignore_lines` works as before.
+  `regex_count`, with no deprecation period: the template shipped in 0.10.0
+  a day earlier, so it is exempt from phasing out. A config that overrides
+  `pattern` or `flags` on this template now fails with a config error and
+  must drop them; `ignore_lines` works as before. To keep
+  counting a clock call of your own, list its name in `callees` on the
+  template (the list replaces the template's own), or count it with a
+  `regex_count` metric of your own.
 
 ### Fixed
 

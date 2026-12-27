@@ -133,7 +133,8 @@ def _merge_params(
     if draft.value is None:
         return all_params
 
-    primary = metric_types[type_name].params.primary
+    schema = metric_types[type_name].params
+    primary = schema.primary
     if primary is None:
         msg = (
             f'metric type "{type_name}" takes no positional value;'
@@ -144,7 +145,11 @@ def _merge_params(
         raise ConfigError(
             [f'param "{primary}" given both positionally and via --param']
         )
-    all_params[primary] = draft.value
+    all_params[primary] = (
+        [name.strip() for name in draft.value.split(",")]
+        if schema.primary_is_list
+        else draft.value
+    )
     return all_params
 
 

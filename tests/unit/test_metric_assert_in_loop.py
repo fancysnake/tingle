@@ -77,6 +77,12 @@ def test_counts_the_asserts_that_run_once_per_iteration(
     assert _run(code).value == expected
 
 
+def test_an_expression_a_thousand_levels_deep_is_walked() -> None:
+    code = "for x in xs:\n    y = " + " + ".join(["1"] * 1200) + "\n    assert x\n"
+
+    assert _run(code).value == 1
+
+
 def test_an_assert_counts_at_its_own_line() -> None:
     result = _run("x = 1\nfor y in ys:\n    pass\n    assert y\n")
 

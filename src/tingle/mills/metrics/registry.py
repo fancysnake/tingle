@@ -2,13 +2,7 @@
 
 from __future__ import annotations
 
-from tingle.mills.metrics.calls import (
-    call_at_import,
-    call_at_import_diff,
-    call_count,
-    call_count_diff,
-    validate_import_params,
-)
+from tingle.mills.metrics.calls import call_count, call_count_diff
 from tingle.mills.metrics.calls import validate_params as validate_call_params
 from tingle.mills.metrics.config_lists import (
     ini_list_length,
@@ -28,6 +22,8 @@ from tingle.mills.metrics.counts import (
     line_count_diff,
     validate_count_params,
 )
+from tingle.mills.metrics.import_calls import call_at_import, call_at_import_diff
+from tingle.mills.metrics.import_calls import validate_params as validate_import_params
 from tingle.mills.metrics.loops import assert_in_loop, assert_in_loop_diff
 from tingle.mills.metrics.loops import validate_params as validate_loop_params
 from tingle.mills.metrics.regex_count import (
@@ -118,6 +114,8 @@ METRIC_TYPES: dict[str, MetricType] = {
         params=ParamSchema(
             required=("callees",),
             optional=("ignore_lines",),
+            primary="callees",
+            primary_is_list=True,
             validate=validate_import_params,
         ),
         description=(

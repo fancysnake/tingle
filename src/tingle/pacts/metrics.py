@@ -225,6 +225,8 @@ class ParamSchema:
     required: tuple[str, ...] = ()
     optional: tuple[str, ...] = ()
     primary: str | None = None
+    # `add` writes the positional value as a list, split at commas
+    primary_is_list: bool = False
     validate: Callable[[Mapping[str, Any]], list[str]] | None = None
 
 
