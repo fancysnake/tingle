@@ -27,6 +27,9 @@ if TYPE_CHECKING:
     from tingle.pacts.metrics import MetricContext, MetricResult
 
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
+# the fields, by node class name, that import never runs; `type_params` of
+# every node is skipped too
+_NOT_RUN_AT_IMPORT = {"AnnAssign": "annotation", "TypeAlias": "value"}
 
 
 def call_at_import(ctx: MetricContext) -> MetricResult:
@@ -99,11 +102,12 @@ def _import_time_calls(
     """Find each matching call that runs when the module is imported.
 
     A function or lambda body waits for a call; its decorators and default
-    values run where it is defined. Annotations of a function are left out:
-    whether they run depends on the Python version and on a `__future__`
-    import. A module or class annotation is left out under that import. The
-    body of an `if __name__ == "__main__":` runs for a script, not an
-    import. A generator expression runs only its first iterable at once.
+    values run where it is defined. Annotations are left out: whether they
+    run depends on the Python version and on a `__future__` import. The
+    bounds of type parameters and the value of a `type` alias are left out:
+    Python evaluates them only on demand. The body of an
+    `if __name__ == "__main__":` runs for a script, not an import. A
+    generator expression runs only its first iterable at once.
 
     The walk keeps its own stack: an expression nested a thousand levels
     deep would overflow the interpreter's.
@@ -111,7 +115,6 @@ def _import_time_calls(
     Yields:
         The line each such call starts on, in tree order.
     """
-    postponed = _postpones_annotations(tree)
     pending: list[ast.AST] = [tree]
     while pending:
         node = pending.pop()
@@ -125,31 +128,29 @@ def _import_time_calls(
             children = [*node.orelse]
         elif isinstance(node, ast.GeneratorExp):
             children = [node.generators[0].iter]
-        elif postponed and isinstance(node, ast.AnnAssign):
-            children = [
-                child
-                for child in ast.iter_child_nodes(node)
-                if child is not node.annotation
-            ]
         else:
             if isinstance(node, ast.Call) and is_callee(node):
                 yield node.lineno
-            children = list(ast.iter_child_nodes(node))
+            children = list(_children_at_import(node))
         pending.extend(reversed(children))
 
 
-def _postpones_annotations(tree: ast.Module) -> bool:
-    """Whether the module imports `annotations` from `__future__`.
+def _children_at_import(node: ast.AST) -> Iterator[ast.AST]:
+    """Give the child nodes of `node` that import can run.
 
-    Returns:
-        True when a top-level `from __future__ import annotations` is there.
+    The fields are chosen by name, because `ast.TypeAlias` does not exist on
+    every supported Python.
+
+    Yields:
+        Each child except those in a field that import never runs.
     """
-    return any(
-        isinstance(node, ast.ImportFrom)
-        and node.module == "__future__"
-        and any(alias.name == "annotations" for alias in node.names)
-        for node in tree.body
-    )
+    skipped = _NOT_RUN_AT_IMPORT.get(type(node).__name__)
+    for field, value in ast.iter_fields(node):
+        if field in {"type_params", skipped}:
+            continue
+        for child in value if isinstance(value, list) else [value]:
+            if isinstance(child, ast.AST):
+                yield child
 
 
 def _is_main_guard(test: ast.expr) -> bool:

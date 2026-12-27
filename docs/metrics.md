@@ -159,11 +159,12 @@ callees = ["now", "today", "utcnow", "time.time"]
 A call runs at import when it sits at module level, in a class body, in a
 decorator or in a default argument value. A call in a function body or a
 lambda body waits for that function to be called, so it does not count.
-Neither does a call under `if __name__ == "__main__":`, nor a call in a
-function's annotations, nor a call in a module or class annotation of a
-file that has `from __future__ import annotations`. A generator expression
-runs only its first iterable at once, so a call anywhere else in it does
-not count. Text in a string is not a call.
+Neither does a call under `if __name__ == "__main__":`, nor a call in an
+annotation (whether Python runs one at import depends on its version), nor
+a call in the bound of a type parameter or in the value of a `type` alias.
+A call in the value of an annotated assignment still counts. A generator
+expression runs only its first iterable at once, so a call anywhere else in
+it does not count. Text in a string is not a call.
 
 A call counts once, at the line it starts on, and two calls on one line
 count twice. A file with a syntax error is skipped with a warning.

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from typing import TYPE_CHECKING
 
 import pytest
@@ -91,20 +92,37 @@ def _run(code: str, **params: object) -> MetricResult:
             "G = (x for x in make(now()))\n", 1, id="generator-first-iterable"
         ),
         pytest.param("G = [now() for _ in range(3)]\n", 1, id="list-comprehension"),
-        pytest.param("stamp: now() = 1\n", 1, id="annotation"),
+        pytest.param("stamp: now() = 1\n", 0, id="annotation"),
+        pytest.param("class A:\n    stamp: now()\n", 0, id="class-annotation"),
+        pytest.param("stamp: int = now()\n", 1, id="annotated-value"),
         pytest.param(
             "from __future__ import annotations\nstamp: now() = 1\n",
             0,
             id="postponed-annotation",
         ),
-        pytest.param(
-            "from __future__ import annotations\nstamp: int = now()\n",
-            1,
-            id="postponed-annotation-value",
-        ),
     ),
 )
 def test_counts_the_calls_that_run_at_import(code: str, expected: int) -> None:
+    assert _run(code).value == expected
+
+
+@pytest.mark.skipif(sys.version_info < (3, 12), reason="needs type parameter syntax")
+@pytest.mark.parametrize(
+    ("code", "expected"),
+    (
+        pytest.param("type S = list[now()]\n", 0, id="type-alias-value"),
+        pytest.param("class D[T: now()]: pass\n", 0, id="class-bound"),
+        pytest.param("class D[T: (now(), int)]: pass\n", 0, id="class-constraints"),
+        pytest.param("def f[T: now()](): pass\n", 0, id="function-bound"),
+        pytest.param("type S[T: now()] = list[T]\n", 0, id="type-alias-bound"),
+        pytest.param("class D[T](make(now())): pass\n", 1, id="class-base"),
+        pytest.param("@cache(now())\nclass D[T]: pass\n", 1, id="class-decorator"),
+        pytest.param("class D[T]:\n    S = now()\n", 1, id="generic-class-body"),
+    ),
+)
+def test_type_parameters_and_aliases_do_not_run_at_import(
+    code: str, expected: int
+) -> None:
     assert _run(code).value == expected
 
 
