@@ -88,9 +88,12 @@ def _finder(params: Mapping[str, Any]) -> LocatedFinder:
         imports = _imported_names(tree)
 
         def is_callee(call: ast.Call) -> bool:
-            name = _dotted_name(call.func, imports)
+            # the name as written counts too: an import alias may take a callee's name
+            names = (_dotted_name(call.func, {}), _dotted_name(call.func, imports))
             return any(
-                name == callee or name.endswith(f".{callee}") for callee in callees
+                name == callee or name.endswith(f".{callee}")
+                for name in names
+                for callee in callees
             )
 
         return is_callee
