@@ -59,7 +59,7 @@ def _finder(parts: tuple[str, ...]) -> LocatedFinder:
 
     Returns:
         A finder that gives one occurrence per reference, sorted by line. It warns when
-        the file has a syntax error or a star import.
+        the file does not parse or has a star import.
     """
 
     def find(path: PurePath, text: str) -> tuple[list[Occurrence], list[str]]:
@@ -150,9 +150,7 @@ def _occurrence_lines(tree: ast.AST, parts: tuple[str, ...]) -> tuple[list[int],
     if has_star_import:
         return _bare_occurrences(tree, parts[-1]), True
 
-    counter = _DottedCounter(bindings)
-    counter.visit(tree)
-    return [*import_lines, *counter.lines], False
+    return [*import_lines, *_dotted_occurrences(tree, bindings)], False
 
 
 def _collect_bindings(
@@ -243,27 +241,39 @@ def _align_anywhere(
     return None
 
 
-class _DottedCounter(ast.NodeVisitor):
-    def __init__(self, bindings: Mapping[str, tuple[str, ...]]) -> None:
-        self._bindings = bindings
-        self.lines: list[int] = []
+def _dotted_occurrences(
+    tree: ast.AST, bindings: Mapping[str, tuple[str, ...]]
+) -> list[int]:
+    """Find each use of the symbol through a bound name.
 
-    def visit_Attribute(self, node: ast.Attribute) -> None:
-        chain = _attribute_chain(node)
-        if chain is not None and self._matches(chain):
-            self.lines.append(node.lineno)
-            return  # the whole chain is one use; do not descend
-        self.generic_visit(node)
+    The walk keeps its own stack: an expression nested a thousand levels deep
+    would overflow the interpreter's.
 
-    def visit_Name(self, node: ast.Name) -> None:
-        if self._bindings.get(node.id) == ():
-            self.lines.append(node.lineno)
+    Returns:
+        The line of each use, in no particular order.
+    """
+    lines: list[int] = []
+    pending = [tree]
+    while pending:
+        node = pending.pop()
+        if (isinstance(node, ast.Name) and bindings.get(node.id) == ()) or (
+            isinstance(node, ast.Attribute) and _reaches_symbol(node, bindings)
+        ):
+            lines.append(node.lineno)  # the whole chain is one use; do not descend
+        else:
+            pending.extend(ast.iter_child_nodes(node))
+    return lines
 
-    def _matches(self, chain: tuple[str, ...]) -> bool:
-        suffix = self._bindings.get(chain[0])
-        if suffix is None or len(chain) < 1 + len(suffix):
-            return False
-        return chain[1 : 1 + len(suffix)] == suffix
+
+def _reaches_symbol(
+    node: ast.Attribute, bindings: Mapping[str, tuple[str, ...]]
+) -> bool:
+    if (chain := _attribute_chain(node)) is None:
+        return False
+    suffix = bindings.get(chain[0])
+    if suffix is None or len(chain) < 1 + len(suffix):
+        return False
+    return chain[1 : 1 + len(suffix)] == suffix
 
 
 def _attribute_chain(node: ast.Attribute) -> tuple[str, ...] | None:
@@ -279,31 +289,22 @@ def _attribute_chain(node: ast.Attribute) -> tuple[str, ...] | None:
 
 
 def _bare_occurrences(tree: ast.AST, name: str) -> list[int]:
-    counter = _BareCounter(name)
-    counter.visit(tree)
-    return counter.lines
-
-
-class _BareCounter(ast.NodeVisitor):
-    def __init__(self, name: str) -> None:
-        self._name = name
-        self.lines: list[int] = []
-
-    def visit_Name(self, node: ast.Name) -> None:
-        if node.id == self._name:
-            self.lines.append(node.lineno)
-
-    def visit_Attribute(self, node: ast.Attribute) -> None:
-        if node.attr == self._name:
-            self.lines.append(node.lineno)
-        self.generic_visit(node)
-
-    def visit_Import(self, node: ast.Import) -> None:
-        for alias in node.names:
-            if self._name in {alias.name.split(".")[-1], alias.asname}:
-                self.lines.append(node.lineno)
-
-    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
-        for alias in node.names:
-            if self._name in {alias.name, alias.asname}:
-                self.lines.append(node.lineno)
+    lines: list[int] = []
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Name) and node.id == name) or (
+            isinstance(node, ast.Attribute) and node.attr == name
+        ):
+            lines.append(node.lineno)
+        elif isinstance(node, ast.Import):
+            lines.extend(
+                node.lineno
+                for alias in node.names
+                if name in {alias.name.split(".")[-1], alias.asname}
+            )
+        elif isinstance(node, ast.ImportFrom):
+            lines.extend(
+                node.lineno
+                for alias in node.names
+                if name in {alias.name, alias.asname}
+            )
+    return lines

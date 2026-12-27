@@ -3,6 +3,8 @@ from __future__ import annotations
 from pathlib import PurePath
 from typing import TYPE_CHECKING
 
+import pytest
+
 from tingle.mills.metrics.symbol_uses import symbol_uses, validate_params
 from tingle.pacts.metrics import MetricContext, MetricResult
 
@@ -117,6 +119,19 @@ def test_star_import_falls_back_to_bare_counting() -> None:
 
     assert result.value == 1
     assert "star import" in result.warnings[0]
+
+
+@pytest.mark.parametrize(
+    "imported",
+    (
+        pytest.param("from myapp.legacy import OldClient", id="bound-name"),
+        pytest.param("from myapp.legacy import *", id="star-import"),
+    ),
+)
+def test_an_expression_a_thousand_levels_deep_is_walked(imported: str) -> None:
+    code = f"{imported}\nx = " + " + ".join(["1"] * 1200) + " + OldClient()\n"
+
+    assert 2 in [o.line for o in _run(code).occurrences]
 
 
 def test_syntax_error_skips_file_with_warning() -> None:

@@ -134,7 +134,8 @@ position = 0
   that many positional arguments, or with `*args`, is excused.
 
 A call counts once, at the line it starts on, however the formatter wraps
-its arguments. A file with a syntax error is skipped with a warning.
+its arguments. A file with a syntax error, or with an expression too deep
+for the Python parser, is skipped with a warning.
 
 ## `call_at_import`
 
@@ -167,7 +168,8 @@ expression runs only its first iterable at once, so a call anywhere else in
 it does not count. Text in a string is not a call.
 
 A call counts once, at the line it starts on, and two calls on one line
-count twice. A file with a syntax error is skipped with a warning.
+count twice. A file with a syntax error, or with an expression too deep for
+the Python parser, is skipped with a warning.
 
 ## `assert_in_loop`
 
@@ -184,8 +186,8 @@ type = "assert_in_loop"
 Each assert counts once, at its own line, however deep the loops around it
 nest. An assert in a loop's `else` clause runs once and does not count. An
 assert in a function or class defined inside a loop runs when that is
-called, so it does not count either. A file with a syntax error is skipped
-with a warning.
+called, so it does not count either. A file with a syntax error, or with an
+expression too deep for the Python parser, is skipped with a warning.
 
 ## Spread: `regex_spread` and `symbol_spread`
 

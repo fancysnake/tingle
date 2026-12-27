@@ -110,6 +110,17 @@ def test_syntax_error_skips_the_file_with_a_warning() -> None:
     assert "syntax error" in result.warnings[0]
 
 
+def test_a_file_too_deep_to_parse_is_skipped_with_a_warning() -> None:
+    deep = "y = " + " + ".join(["1"] * 200_000) + "\nfor x in xs:\n    assert x\n"
+
+    result = assert_in_loop(
+        metric_context({"deep.py": deep, "ok.py": "for x in xs:\n    assert x\n"})
+    )
+
+    assert [str(o) for o in result.occurrences] == ["ok.py:2"]
+    assert result.warnings == ("deep.py: skipped (nested too deep to parse)",)
+
+
 def test_a_file_without_an_assert_is_not_parsed() -> None:
     result = _run("def broken(:\n")
 
