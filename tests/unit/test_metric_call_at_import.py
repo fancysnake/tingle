@@ -69,6 +69,38 @@ def _run(code: str, **params: object) -> MetricResult:
         pytest.param("def now(): pass\n", 0, id="function-named-like-the-callee"),
         pytest.param("X = datetime.time(12)\n", 0, id="other-dotted-name"),
         pytest.param("X = time()\n", 0, id="dotted-callee-called-bare"),
+        pytest.param("from time import time\nT = time()\n", 1, id="from-import"),
+        pytest.param(
+            "from time import time as clock\nT = clock()\n", 1, id="from-import-alias"
+        ),
+        pytest.param("import time as t\nU = t.time()\n", 1, id="module-alias"),
+        pytest.param("import time\nV = time.time()\n", 1, id="plain-import"),
+        pytest.param("W = clock.time.time()\n", 1, id="unbound-prefix"),
+        pytest.param("X = get().time.time()\n", 1, id="prefix-is-a-call"),
+        pytest.param(
+            "import time as t\nX = get().t.time()\n", 0, id="alias-not-at-the-root"
+        ),
+        pytest.param(
+            "import time as t\nX = t.time.sleep()\n", 0, id="callee-is-a-prefix"
+        ),
+        pytest.param("from time import time\nT = time\n", 0, id="reference-is-no-call"),
+        pytest.param(
+            "from datetime import time\nZ = time(12)\n", 0, id="other-from-import"
+        ),
+        pytest.param(
+            "from os import *\nfrom datetime import time\nZ = time(12)\n",
+            0,
+            id="star-import-adds-no-bare-match",
+        ),
+        pytest.param(
+            "from os import *\nfrom time import time\nT = time()\n",
+            1,
+            id="star-import-keeps-other-imports",
+        ),
+        pytest.param("from .time import time\nA = time()\n", 0, id="relative-import"),
+        pytest.param(
+            "from . import time as t\nA = t.time()\n", 0, id="relative-module-alias"
+        ),
         pytest.param(
             "if __name__ == '__main__':\n    main(time.time())\n", 0, id="main-guard"
         ),
