@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `call_at_import`: calls to the named functions that run when a Python
   file is imported. A call in a function or lambda body does not count.
-  A dotted callee also matches through the file's absolute imports:
+  A call is read under the full name its absolute import gave it:
   `time.time` counts `time()` after `from time import time`.
 
 ### Changed

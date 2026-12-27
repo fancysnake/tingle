@@ -18,7 +18,6 @@ from tingle.mills.metrics.assemble import (
     parsed_finder,
     validate_ignores,
 )
-from tingle.mills.metrics.symbol_uses import bind_from_import, bind_plain_import
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
@@ -84,26 +83,19 @@ def _finder(params: Mapping[str, Any]) -> LocatedFinder:
     """
     callees: tuple[str, ...] = tuple(params["callees"])
     last_parts = {callee.rpartition(".")[2] for callee in callees}
-    # a bare callee already matches after any prefix; imports add nothing
-    imported = [
-        parts for callee in callees if len(parts := tuple(callee.split("."))) > 1
-    ]
 
     def matcher(tree: ast.Module) -> Callable[[ast.Call], bool]:
-        bindings = [_import_bindings(tree, parts) for parts in imported]
+        imports = _imported_names(tree)
 
         def is_callee(call: ast.Call) -> bool:
-            chain, rooted = _dotted_chain(call.func)
-            name = ".".join(chain)
-            if any(name == callee or name.endswith(f".{callee}") for callee in callees):
-                return True
-            return rooted and any(
-                bound.get(chain[0]) == chain[1:] for bound in bindings
+            name = _dotted_name(call.func, imports)
+            return any(
+                name == callee or name.endswith(f".{callee}") for callee in callees
             )
 
         return is_callee
 
-    # a call spells its callee's last part as a word, or calls an alias whose
+    # a call spells its callee's last part as a word, or calls a name whose
     # import spells it, so a file without the word needs no parse
     return parsed_finder(
         lambda text: not last_parts.isdisjoint(re.findall(r"\w+", text)),
@@ -111,25 +103,29 @@ def _finder(params: Mapping[str, Any]) -> LocatedFinder:
     )
 
 
-def _import_bindings(
-    tree: ast.Module, parts: tuple[str, ...]
-) -> dict[str, tuple[str, ...]]:
-    """Map each name the file's absolute imports bind to what still leads to the callee.
+def _imported_names(tree: ast.Module) -> dict[str, str]:
+    """Map each name the file's absolute imports bind to its full dotted name.
 
-    A relative import names a module of the project, not the callee's. A star
+    A relative import names a module of the project, not a library's. A star
     import binds names this file does not show. Neither binds anything here.
 
     Returns:
-        For `time.time`: `{"t": ("time",)}` after `import time as t`, and
-        `{"time": ()}` after `from time import time`.
+        `{"t": "time"}` after `import time as t`, and `{"clock": "time.time"}`
+        after `from time import time as clock`.
     """
-    bindings: dict[str, tuple[str, ...]] = {}
+    names: dict[str, str] = {}
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            bind_plain_import(node, parts, bindings=bindings)
+            names.update({a.asname: a.name for a in node.names if a.asname})
         elif isinstance(node, ast.ImportFrom) and node.level == 0:
-            bind_from_import(node, parts, bindings=bindings)
-    return bindings
+            names.update(
+                {
+                    a.asname or a.name: f"{node.module}.{a.name}"
+                    for a in node.names
+                    if a.name != "*"
+                }
+            )
+    return names
 
 
 def _import_time_calls(
@@ -210,23 +206,20 @@ def _is_main_guard(test: ast.expr) -> bool:
             return False
 
 
-def _dotted_chain(func: ast.expr) -> tuple[tuple[str, ...], bool]:
+def _dotted_name(func: ast.expr, imports: Mapping[str, str]) -> str:
     """Name what is called by its attribute chain: `datetime.now`.
 
     The chain is kept up to where it stops being a name, so a callee matches by
-    the end of its name: `make_clock().now()` is `now`. An import binds only a
-    plain name at the root, so the chain says whether it has one.
+    the end of its name: `make_clock().now()` is `now`. A plain name at the
+    root is swapped for the full name its import gave it.
 
     Returns:
-        The names in order, and whether the first is a plain name:
-        `("time", "time")` and False for `get().time.time()`. No names when
-        the callee is no name (`f()()`).
+        The dotted name; empty when the callee is no name (`f()()`).
     """
     parts: list[str] = []
     while isinstance(func, ast.Attribute):
         parts.append(func.attr)
         func = func.value
-    rooted = isinstance(func, ast.Name)
     if isinstance(func, ast.Name):
-        parts.append(func.id)
-    return tuple(reversed(parts)), rooted
+        parts.append(imports.get(func.id, func.id))
+    return ".".join(reversed(parts))

@@ -74,6 +74,12 @@ def _run(code: str, **params: object) -> MetricResult:
             "from time import time as clock\nT = clock()\n", 1, id="from-import-alias"
         ),
         pytest.param("import time as t\nU = t.time()\n", 1, id="module-alias"),
+        pytest.param(
+            "from x.time import time\nT = time()\n", 1, id="from-import-prefixed"
+        ),
+        pytest.param(
+            "from x import now as current\nT = current()\n", 1, id="bare-callee-alias"
+        ),
         pytest.param("import time\nV = time.time()\n", 1, id="plain-import"),
         pytest.param("W = clock.time.time()\n", 1, id="unbound-prefix"),
         pytest.param("X = get().time.time()\n", 1, id="prefix-is-a-call"),

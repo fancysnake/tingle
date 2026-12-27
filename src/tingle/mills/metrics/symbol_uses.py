@@ -174,20 +174,19 @@ def _collect_bindings(
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            bind_plain_import(node, parts, bindings=bindings)
+            _bind_plain_import(node, parts, bindings=bindings)
         elif isinstance(node, ast.ImportFrom):
             if any(alias.name == "*" for alias in node.names):
                 has_star_import = True
             else:
-                import_lines.extend(bind_from_import(node, parts, bindings=bindings))
+                import_lines.extend(_bind_from_import(node, parts, bindings=bindings))
 
     return bindings, import_lines, has_star_import
 
 
-def bind_plain_import(
+def _bind_plain_import(
     node: ast.Import, parts: tuple[str, ...], *, bindings: dict[str, tuple[str, ...]]
 ) -> None:
-    """Bind each name an `import` statement gives that leads to the symbol."""
     for alias in node.names:
         module = tuple(alias.name.split("."))
         if alias.asname is None:
@@ -198,7 +197,7 @@ def bind_plain_import(
             bindings[alias.asname] = suffix
 
 
-def bind_from_import(
+def _bind_from_import(
     node: ast.ImportFrom,
     parts: tuple[str, ...],
     *,
