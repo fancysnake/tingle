@@ -31,6 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   decorator, on a continuation line and in an indented module-level block,
   and counts each of two reads on one line. It no longer counts a clock
   call written inside a string.
+- A Python file with an expression too deep for the Python parser no longer
+  makes `call_count`, `call_at_import`, `assert_in_loop`, `symbol_uses` and
+  `symbol_spread` report `ERROR`. The file is skipped with the warning
+  `skipped (nested too deep to parse)` and the other files are counted.
+- `symbol_uses` and `symbol_spread` no longer report `ERROR` on a file with
+  an expression several hundred levels deep that the parser accepts.
 
 ## [0.10.0] - 2026-12-26
 
