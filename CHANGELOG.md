@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `call_at_import`: calls to the named functions that run when a Python
+  file is imported. A call in a function or lambda body does not count.
+
+### Changed
+
+- `python.import_time_clock` is now a `call_at_import` metric, not a
+  `regex_count`, with no deprecation period: the template shipped in 0.10.0
+  a day earlier, so it is exempt from phasing out. A config that overrides
+  `pattern` or `flags` on this template now fails with a config error and
+  must drop them; `ignore_lines` works as before. To keep
+  counting a clock call of your own, list its name in `callees` on the
+  template (the list replaces the template's own), or count it with a
+  `regex_count` metric of your own.
+
+### Fixed
+
+- `python.import_time_clock` now counts a clock read in a class body, in a
+  decorator, on a continuation line and in an indented module-level block,
+  and counts each of two reads on one line. It no longer counts a clock
+  call written inside a string.
+
 ## [0.10.0] - 2026-12-26
 
 ### Added

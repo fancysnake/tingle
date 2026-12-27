@@ -110,8 +110,9 @@ tests range. A `sleep` in the source range is not debt.
 `regex_count`, `regex_spread`, `file_count` and `line_count` read any text
 file. `toml_list_length`, `toml_table_array` and `ini_list_length` read any
 TOML or INI file named by `file`. `symbol_uses`, `symbol_spread`,
-`call_count` and `assert_in_loop` are Python-only. There is no JSON or YAML
-reader: count entries in those configs with `regex_count`, anchored with
+`call_count`, `call_at_import` and `assert_in_loop` are Python-only. There
+is no JSON or YAML reader: count entries in those configs with
+`regex_count`, anchored with
 `flags = ["MULTILINE"]`. It takes no `file` — it reads the metric's range —
 so the config has to be in a range (`config`, or one of its own) with that
 range named on the metric, or it counts nothing.

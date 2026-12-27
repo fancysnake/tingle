@@ -15,6 +15,7 @@ installed version, and works without a config file.
 | `symbol_uses` | `symbol` (positional), `ignore_lines` | references to a function/class in Python files |
 | `symbol_spread` | `symbol` (positional), `ignore_lines` | Python files referencing it, however often |
 | `call_count` | `callee` (positional), `keywords`, `position`, `ignore_lines` | calls to a function in Python files that pass none of `keywords` |
+| `call_at_import` | `callees` (positional, comma-separated), `ignore_lines` | calls to the named functions that run when a Python file is imported |
 | `assert_in_loop` | `ignore_lines` | `assert` statements inside a loop body in Python files |
 | `toml_list_length` | `key` (positional), `file` = `pyproject.toml` | entries of the list at a dotted TOML key |
 | `toml_table_array` | `key` (positional), `file` = `pyproject.toml`, `label`, `explode` | entries of a TOML array of tables (e.g. `[[tool.mypy.overrides]]`) |
@@ -134,6 +135,39 @@ position = 0
 
 A call counts once, at the line it starts on, however the formatter wraps
 its arguments. A file with a syntax error is skipped with a warning.
+
+## `call_at_import`
+
+Counts the calls to the named functions that run when a Python file is
+imported. The metric for a value that must be fresh on each use and is
+instead read once per process: the clock, a random number, an environment
+lookup.
+
+```toml
+[[metrics]]
+name = "import-time-clock"
+type = "call_at_import"
+callees = ["now", "today", "utcnow", "time.time"]
+```
+
+- `callees` lists the functions as dotted names. A name matches a call
+  whose dotted name ends with it: `now` matches `now()` and
+  `datetime.datetime.now()`. `time.time` matches `time.time()`, and
+  matches neither `time()` nor `datetime.time(12)`. Imports are not
+  followed. `tingle add call_at_import now,time.time` writes the list.
+
+A call runs at import when it sits at module level, in a class body, in a
+decorator or in a default argument value. A call in a function body or a
+lambda body waits for that function to be called, so it does not count.
+Neither does a call under `if __name__ == "__main__":`, nor a call in an
+annotation (whether Python runs one at import depends on its version), nor
+a call in the bound of a type parameter or in the value of a `type` alias.
+A call in the value of an annotated assignment still counts. A generator
+expression runs only its first iterable at once, so a call anywhere else in
+it does not count. Text in a string is not a call.
+
+A call counts once, at the line it starts on, and two calls on one line
+count twice. A file with a syntax error is skipped with a warning.
 
 ## `assert_in_loop`
 

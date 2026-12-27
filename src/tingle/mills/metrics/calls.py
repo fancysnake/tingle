@@ -1,9 +1,10 @@
-"""AST-based counting of calls to a function, minus calls that pass a keyword.
+"""AST-based counting of calls to a function.
 
 A call counts once, at the line where it starts, however the formatter
-wraps its arguments. The callee is matched by its last name only: imports
-are not followed, so `raises` matches `pytest.raises` and any other
-`raises`.
+wraps its arguments. Imports are not followed.
+
+Calls that pass a keyword are left out, and the callee matches by its last
+name only: `raises` matches `pytest.raises` and any other `raises`.
 """
 
 from __future__ import annotations

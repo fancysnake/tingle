@@ -128,6 +128,16 @@ def test_positional_value_requires_primary_param() -> None:
     assert "takes no positional value" in excinfo.value.errors[0]
 
 
+def test_positional_value_names_the_callees_of_a_list_param() -> None:
+    metric = build_metric(
+        {},
+        METRIC_TYPES,
+        draft=MetricDraft(type_name="call_at_import", value="now, time.time"),
+    )
+
+    assert metric["callees"] == ["now", "time.time"]
+
+
 def test_invalid_pattern_is_rejected() -> None:
     with pytest.raises(ConfigError) as excinfo:
         build_metric(

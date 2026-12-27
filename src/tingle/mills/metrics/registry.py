@@ -22,6 +22,8 @@ from tingle.mills.metrics.counts import (
     line_count_diff,
     validate_count_params,
 )
+from tingle.mills.metrics.import_calls import call_at_import, call_at_import_diff
+from tingle.mills.metrics.import_calls import validate_params as validate_import_params
 from tingle.mills.metrics.loops import assert_in_loop, assert_in_loop_diff
 from tingle.mills.metrics.loops import validate_params as validate_loop_params
 from tingle.mills.metrics.regex_count import (
@@ -105,6 +107,22 @@ METRIC_TYPES: dict[str, MetricType] = {
             "given keywords."
         ),
         diff_func=call_count_diff,
+    ),
+    "call_at_import": MetricType(
+        name="call_at_import",
+        func=call_at_import,
+        params=ParamSchema(
+            required=("callees",),
+            optional=("ignore_lines",),
+            primary="callees",
+            primary_is_list=True,
+            validate=validate_import_params,
+        ),
+        description=(
+            "Count calls to the named functions that run when a Python file is "
+            "imported."
+        ),
+        diff_func=call_at_import_diff,
     ),
     "assert_in_loop": MetricType(
         name="assert_in_loop",

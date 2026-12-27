@@ -56,6 +56,7 @@ Each metric type means something specific in diff mode:
 | `regex_count` | matches on lines you added (+) vs lines you removed (−) |
 | `symbol_uses` | references starting on added vs removed lines |
 | `call_count` | calls starting on added vs removed lines |
+| `call_at_import` | import-time calls starting on added vs removed lines |
 | `assert_in_loop` | asserts in loops on added vs removed lines |
 | `regex_spread` / `symbol_spread` | files that started matching (+) vs stopped (−) |
 | `line_count` | added vs removed lines |
