@@ -66,7 +66,7 @@ def _finder() -> LocatedFinder:
 
     Returns:
         A finder that gives one occurrence per assert, sorted by line. It warns when the
-        file has a syntax error.
+        file does not parse.
     """
     return parsed_finder(
         re.compile(r"\bassert\b").search,

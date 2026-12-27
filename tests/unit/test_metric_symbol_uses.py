@@ -3,6 +3,8 @@ from __future__ import annotations
 from pathlib import PurePath
 from typing import TYPE_CHECKING
 
+import pytest
+
 from tingle.mills.metrics.symbol_uses import symbol_uses, validate_params
 from tingle.pacts.metrics import MetricContext, MetricResult
 
@@ -117,6 +119,41 @@ def test_star_import_falls_back_to_bare_counting() -> None:
 
     assert result.value == 1
     assert "star import" in result.warnings[0]
+
+
+@pytest.mark.parametrize(
+    ("imported", "lines"),
+    (
+        pytest.param("from myapp.legacy import OldClient", [1, 2], id="bound-name"),
+        pytest.param("from myapp.legacy import *", [2], id="star-import"),
+    ),
+)
+def test_an_expression_a_thousand_levels_deep_is_walked(
+    imported: str, lines: list[int]
+) -> None:
+    code = f"{imported}\nx = " + " + ".join(["1"] * 1200) + " + OldClient()\n"
+
+    assert [o.line for o in _run(code).occurrences] == lines
+
+
+def test_a_long_chain_past_the_symbol_counts_once() -> None:
+    chain = "myapp.legacy.OldClient" + ".x" * 1000
+    code = f"import myapp.legacy\n\nvalue = {chain}\n"
+
+    assert [o.line for o in _run(code).occurrences] == [3]
+
+
+def test_a_long_chain_that_never_reaches_the_symbol_counts_zero() -> None:
+    chain = "myapp.legacy.Other" + ".x" * 1000
+    code = f"import myapp.legacy\n\nvalue = {chain}\n"
+
+    assert _run(code).value == 0
+
+
+def test_the_symbol_inside_a_longer_chain_and_as_an_argument_counts_twice() -> None:
+    code = "import myapp.legacy\n\nmyapp.legacy.OldClient.x.y(myapp.legacy.OldClient)\n"
+
+    assert [o.line for o in _run(code).occurrences] == [3, 3]
 
 
 def test_syntax_error_skips_file_with_warning() -> None:

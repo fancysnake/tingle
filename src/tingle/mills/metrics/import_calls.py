@@ -79,7 +79,7 @@ def _finder(params: Mapping[str, Any]) -> LocatedFinder:
 
     Returns:
         A finder that gives one occurrence per counted call, sorted by line. It warns
-        when the file has a syntax error.
+        when the file does not parse.
     """
     callees: tuple[str, ...] = tuple(params["callees"])
     last_parts = {callee.rpartition(".")[2] for callee in callees}
