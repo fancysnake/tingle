@@ -13,6 +13,25 @@ TODAY = date.today()
 CLOCK = lambda: datetime.now()
 STAMP = lambda at=datetime.now(): at
 BOTH = lambda at=datetime.now(): datetime.now()
+QUOTED = "datetime.now()"
+NOON = datetime.time(12)
+WRAPPED = dict(
+    started=datetime.now(),
+)
+MIXED = {"eager": datetime.now(), "lazy": lambda: time.time()}
+FIRST = datetime.now(); SECOND = time.time()
+
+
+class Stamped:
+    started = datetime.now()
+
+    def read(self):
+        return time.time()
+
+
+@pytest.mark.parametrize("day", [date.today()])
+def test_day(day):
+    assert day
 
 
 def now():
