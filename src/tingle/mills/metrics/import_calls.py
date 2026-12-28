@@ -1,9 +1,9 @@
 """AST-based counting of the calls that run when a Python file is imported.
 
 A call counts once, at the line where it starts, however the formatter
-wraps its arguments. A callee matches by the end of its dotted name, and
-imports are not followed. A call that waits in a function or lambda body
-does not count.
+wraps its arguments. A callee matches by the end of its dotted name, or
+through the file's absolute imports. A call that waits in a function or
+lambda body does not count.
 """
 
 from __future__ import annotations
@@ -84,16 +84,51 @@ def _finder(params: Mapping[str, Any]) -> LocatedFinder:
     callees: tuple[str, ...] = tuple(params["callees"])
     last_parts = {callee.rpartition(".")[2] for callee in callees}
 
-    def is_callee(call: ast.Call) -> bool:
-        name = _dotted_name(call.func)
-        return any(name == callee or name.endswith(f".{callee}") for callee in callees)
+    def matcher(tree: ast.Module) -> Callable[[ast.Call], bool]:
+        imports = _imported_names(tree)
 
-    # a call spells its callee's last part as a word, so a file without one
-    # needs no parse
+        def is_callee(call: ast.Call) -> bool:
+            # the name as written counts too: an import alias may take a callee's name
+            names = (_dotted_name(call.func, {}), _dotted_name(call.func, imports))
+            return any(
+                name == callee or name.endswith(f".{callee}")
+                for name in names
+                for callee in callees
+            )
+
+        return is_callee
+
+    # a call spells its callee's last part as a word, or calls a name whose
+    # import spells it, so a file without the word needs no parse
     return parsed_finder(
         lambda text: not last_parts.isdisjoint(re.findall(r"\w+", text)),
-        lines_of=lambda tree: _import_time_calls(tree, is_callee),
+        lines_of=lambda tree: _import_time_calls(tree, matcher(tree)),
     )
+
+
+def _imported_names(tree: ast.Module) -> dict[str, str]:
+    """Map each name the file's absolute imports bind to its full dotted name.
+
+    A relative import names a module of the project, not a library's. A star
+    import binds names this file does not show. Neither binds anything here.
+
+    Returns:
+        `{"t": "time"}` after `import time as t`, and `{"clock": "time.time"}`
+        after `from time import time as clock`.
+    """
+    names: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update({a.asname: a.name for a in node.names if a.asname})
+        elif isinstance(node, ast.ImportFrom) and node.level == 0:
+            names.update(
+                {
+                    a.asname or a.name: f"{node.module}.{a.name}"
+                    for a in node.names
+                    if a.name != "*"
+                }
+            )
+    return names
 
 
 def _import_time_calls(
@@ -174,21 +209,20 @@ def _is_main_guard(test: ast.expr) -> bool:
             return False
 
 
-def _dotted_name(func: ast.expr) -> str:
+def _dotted_name(func: ast.expr, imports: Mapping[str, str]) -> str:
     """Name what is called by its attribute chain: `datetime.now`.
 
     The chain is kept up to where it stops being a name, so a callee matches by
-    the end of its name: `make_clock().now()` is `now`. The symbol finder
-    resolves imports and so needs a plain name at the root; this one does not.
+    the end of its name: `make_clock().now()` is `now`. A plain name at the
+    root is swapped for the full name its import gave it.
 
     Returns:
-        The names joined by dots: `time.time` for `get().time.time()`. An empty
-        string when the callee is no name (`f()()`).
+        The dotted name; empty when the callee is no name (`f()()`).
     """
     parts: list[str] = []
     while isinstance(func, ast.Attribute):
         parts.append(func.attr)
         func = func.value
     if isinstance(func, ast.Name):
-        parts.append(func.id)
+        parts.append(imports.get(func.id, func.id))
     return ".".join(reversed(parts))
