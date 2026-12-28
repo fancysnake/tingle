@@ -157,8 +157,13 @@ callees = ["now", "today", "utcnow", "time.time"]
 - `callees` lists the functions as dotted names. A name matches a call
   whose dotted name ends with it: `now` matches `now()` and
   `datetime.datetime.now()`. `time.time` matches `time.time()`, and
-  matches neither `time()` nor `datetime.time(12)`. Imports are not
-  followed. `tingle add call_at_import now,time.time` writes the list.
+  matches neither a `time()` of unknown origin nor `datetime.time(12)`.
+  `tingle add call_at_import now,time.time` writes the list.
+- A call is read under the full name its import gave it, so a renamed or
+  from-imported callee still counts: `time.time` matches `time()` after
+  `from time import time`, and `t.time()` after `import time as t`; `now`
+  matches `current()` after `from x import now as current`. Relative
+  imports and star imports are not followed.
 
 A call runs at import when it sits at module level, in a class body, in a
 decorator or in a default argument value. A call in a function body or a
