@@ -6,6 +6,8 @@ import os
 from pathlib import Path, PurePath
 from typing import TYPE_CHECKING, Literal, TypeAlias
 
+from tingle.pacts.metrics import ProjectFiles
+
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
@@ -17,7 +19,7 @@ if TYPE_CHECKING:
 _Kind: TypeAlias = Literal["directory", "file", ""]
 
 
-class LocalProjectFiles:
+class LocalProjectFiles(ProjectFiles):
     """Read-only view of a local directory tree.
 
     walk() returns the whole tree bar the directories it is told to skip;

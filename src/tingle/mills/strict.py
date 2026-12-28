@@ -10,6 +10,7 @@ from tingle.mills.config import narrowed
 from tingle.mills.runner import project_tree, run
 from tingle.pacts.check import Loosening, StrictVerdict
 from tingle.pacts.config import BaseConfigError, CheckPolicy, Selection
+from tingle.pacts.services import StrictServiceProtocol
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
@@ -139,7 +140,7 @@ def _reaches(modules: tuple[str, ...], path: PurePath) -> bool:
 
 
 @dataclass(frozen=True)
-class StrictService:
+class StrictService(StrictServiceProtocol):
     """Judging a branch's config against the one it started from."""
 
     configs: ConfigServiceProtocol

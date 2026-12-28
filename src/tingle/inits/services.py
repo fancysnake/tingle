@@ -14,12 +14,13 @@ from tingle.mills import browse
 from tingle.mills.metrics.registry import METRIC_TYPES
 from tingle.mills.services import ConfigService, MetricsService
 from tingle.mills.strict import StrictService
+from tingle.pacts.services import ServicesProtocol
 
 if TYPE_CHECKING:
     from tingle.pacts.services import BrowseServiceProtocol
 
 
-class Services:
+class Services(ServicesProtocol):
     """Every service a gate may reach, built on demand."""
 
     @cached_property

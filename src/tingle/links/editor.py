@@ -15,13 +15,13 @@ import shutil
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
 from typing import TYPE_CHECKING
 
-from tingle.pacts.editor import EditorError
+from tingle.pacts.editor import EditorError, EditorOpener
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
 
-class VsCodeCli:
+class VsCodeCli(EditorOpener):
     """The `code --goto` adapter, its environment probes injectable for tests."""
 
     def __init__(
