@@ -16,7 +16,13 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePath
 from typing import TYPE_CHECKING
 
-from tingle.pacts.diff import BranchDiff, DiffSourceError, FileDiff, FileStatus
+from tingle.pacts.diff import (
+    BranchDiff,
+    DiffSource,
+    DiffSourceError,
+    FileDiff,
+    FileStatus,
+)
 from tingle.pacts.metrics import sniffed_binary
 
 if TYPE_CHECKING:
@@ -39,7 +45,7 @@ _DIFF_ARGS = (
 _HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
-class GitCli:
+class GitCli(DiffSource):
     """DiffSource over the `git` executable.
 
     Stateful: read_base() serves blobs at the merge-base resolved by the

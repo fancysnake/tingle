@@ -22,6 +22,7 @@ from tingle.pacts.config import (
     LibraryEntry,
 )
 from tingle.pacts.metrics import uninterrupted, unwatched
+from tingle.pacts.services import ConfigServiceProtocol, MetricsServiceProtocol
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
@@ -47,7 +48,7 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True)
-class ConfigService:
+class ConfigService(ConfigServiceProtocol):
     """Discovering, validating, and editing tingle's configuration."""
 
     store: ConfigStore
@@ -239,7 +240,7 @@ class ConfigService:
 
 
 @dataclass(frozen=True)
-class MetricsService:
+class MetricsService(MetricsServiceProtocol):
     """Running the configured metrics, whole-tree or against a branch base."""
 
     project_files: ProjectFilesFactory
